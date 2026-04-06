@@ -1,670 +1,3001 @@
-import 'package:flutter/material.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import React, { useState, useRef, useEffect } from 'react';
 
-void main() {
-  runApp(const KampusAgApp());
-}
+import { 
 
-class KampusAgApp extends StatelessWidget {
-  const KampusAgApp({super.key});
+  Home, Briefcase, BookOpen, MessageCircle, 
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'KampüsAğ',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primaryColor: const Color(0xFF1A365D),
-        scaffoldBackgroundColor: Colors.grey[200],
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1A365D)),
-        fontFamily: 'Roboto', // Varsa projenizdeki özel fontu ekleyebilirsiniz
-      ),
-      home: const AppController(),
-    );
-  }
-}
+  User, Lock, Upload, PlusCircle, Calendar, 
 
-// Yardımcı Fonksiyon: İsimden baş harfleri çıkartma
-String getInitials(String name) {
-  if (name.trim().isEmpty) return "U";
-  List<String> words = name.trim().split(" ");
-  if (words.length == 1) return words[0].substring(0, 1).toUpperCase();
+  ChevronRight, ThumbsUp, MessageSquare, ChevronLeft, Search, X, CheckCircle, Loader, Trash2, Star, Filter, Mail, Phone, FileText, Folder, Eye, Download, Send,
+
+  Compass, Sparkles, Network, ArrowRight, Bot 
+
+} from 'lucide-react'; 
+
+
+
+// İsimden baş harfleri çıkartan yardımcı fonksiyon
+
+const getInitials = (name) => {
+
+  if(!name) return "U";
+
+  const words = name.trim().split(" ");
+
+  if(words.length === 1) return words[0].substring(0, 2).toUpperCase();
+
   return (words[0][0] + words[words.length - 1][0]).toUpperCase();
-}
 
-// --- MODELLER ---
-class UserData {
-  String role;
-  String name;
-  String department;
-  String phone;
-  String email;
-  String? studentId;
-  String? sector;
-  List<String> communities;
-  List<Map<String, dynamic>> registeredEvents;
-  List<Map<String, dynamic>> appliedJobs;
+};
 
-  UserData({
-    required this.role,
-    required this.name,
-    required this.department,
-    required this.phone,
-    required this.email,
-    this.studentId,
-    this.sector,
-    required this.communities,
-    required this.registeredEvents,
-    required this.appliedJobs,
-  });
-}
 
-// --- ANA KONTROLCÜ (STATE YÖNETİMİ) ---
-class AppController extends StatefulWidget {
-  const AppController({super.key});
 
-  @override
-  State<AppController> createState() => _AppControllerState();
-}
+export default function App() {
 
-class _AppControllerState extends State<AppController> {
-  UserData? currentUser;
-  int _currentIndex = 0;
-  bool _showProfile = false;
+  const [user, setUser] = useState(null); 
 
-  // Mock Veriler
-  List<Map<String, dynamic>> appEvents = [
+  const [activeTab, setActiveTab] = useState('duyurular'); 
+
+  const [showProfile, setShowProfile] = useState(false); 
+
+
+
+  // YENİ: Yönetici paneli için etkinliklere mock 'rating' ve 'voteCount' eklendi (Sayılar düşürüldü)
+
+  const [appEvents, setAppEvents] = useState([
+
+    { id: 1, topluluk: 'UYBİST', komite: 'AR-GE', date: '24 Ekim', title: 'Flutter ile Mobil Geliştirme Zirvesi', desc: 'Sektörden uzmanların katılacağı bu zirvede mobil dünyanın geleceğini konuşuyoruz.', colorClass: 'text-blue-600 bg-blue-50', rating: 4.8, voteCount: 12 },
+
+    { id: 2, topluluk: 'UATT', komite: 'ORGANİZASYON', date: '30 Ekim', title: 'Dış Ticaret ve Gümrük Semineri', desc: 'İhracat süreçleri ve gümrükleme işlemleri hakkında temel bilgilendirme eğitimi.', colorClass: 'text-green-600 bg-green-50', rating: 4.2, voteCount: 8 },
+
+    { id: 3, topluluk: 'İNİT', komite: 'SOSYAL SORUMLULUK', date: '5 Kasım', title: 'Köy Okullarına Kitap Bağışı', desc: 'İnegöl çevresindeki köy okulları için topladığımız kitapları ulaştırıyoruz.', colorClass: 'text-purple-600 bg-purple-50', rating: 5.0, voteCount: 21 },
+
+    { id: 4, topluluk: 'UYBİST', komite: 'AR-GE', date: '10 Kasım', title: 'Sıfırdan GitHub Eğitimi', desc: 'Versiyon kontrol sistemlerine giriş. Git komutları, branch yapısı ve takım çalışması pratikleri.', colorClass: 'text-orange-600 bg-orange-50', rating: 4.6, voteCount: 5 },
+
+    { id: 5, topluluk: 'UATT', komite: 'SPONSORLUK', date: '15 Kasım', title: 'Sponsorluk Bulma ve İkna Teknikleri', desc: 'B2B görüşmelerde dikkat edilmesi gerekenler ve firmaları ikna etme sanatı.', colorClass: 'text-teal-600 bg-teal-50', rating: 4.0, voteCount: 3 }
+
+  ]);
+
+
+
+  const [appJobs, setAppJobs] = useState([
+
+    { id: 1, title: 'Uzun Dönem IT Stajyeri', company: 'Trendyol Tech', location: 'Bursa', type: 'Staj', bolum: 'YBS', iconColor: 'text-orange-600 bg-orange-100', desc: 'Trendyol Tech ekibinde yer alarak modern web teknolojileri ve e-ticaret altyapıları üzerine uygulamalı deneyim kazanma fırsatı.', requirements: ['React veya Flutter temel bilgisi', 'Haftada en az 3 gün ofis katılımı', 'Öğrenmeye ve gelişime açık olmak'] },
+
+    { id: 2, title: 'Dijital Pazarlama Uzmanı', company: 'Bursa Organize Sanayi', location: 'Tam Zamanlı', type: 'İş', bolum: 'İŞLETME', iconColor: 'text-blue-600 bg-blue-100', desc: 'Firmamızın dijital kanallarını yönetecek, B2B pazarlama, sosyal medya ve performans pazarlaması kurgularını hayata geçirecek takım arkadaşı arıyoruz.', requirements: ['Google Ads ve Meta Business Manager tecrübesi', 'Analitik düşünme yeteneği', 'İletişimi kuvvetli'] },
+
+    { id: 3, title: 'Dış Ticaret Operasyon Stajyeri', company: 'İnegöl Mobilya A.Ş.', location: 'Yaz Dönemi', type: 'Staj', bolum: 'UTİ', iconColor: 'text-green-600 bg-green-100', desc: 'İhracat departmanımızda evrak süreçleri, gümrükleme işlemleri ve yurtdışı müşteri iletişiminde görev alacak motivasyonu yüksek stajyer aranmaktadır.', requirements: ['İleri seviye İngilizce (Konuşma ve Yazma)', 'Dış ticaret terimlerine hakimiyet', 'MS Office programlarını iyi kullanabilme'] },
+
+    { id: 4, title: 'Veri Analisti (Part-Time)', company: 'Otomotiv Sanayi', location: 'Uzaktan (Remote)', type: 'İş', bolum: 'YBS', iconColor: 'text-purple-600 bg-purple-100', desc: 'Üretim verilerinin toplanması, temizlenmesi ve PowerBI üzerinden anlamlı raporlara dönüştürülmesi sürecinde ekibimize destek verecek öğrenci arıyoruz.', requirements: ['SQL sorgulama bilgisi', 'Veri görselleştirme toollarına aşinalık (PowerBI, Tableau)', 'Problem çözme yeteneği'] },
+
+  ]);
+
+
+
+  const [akademiNotes, setAkademiNotes] = useState([
+
+    { id: 1, title: 'Pazarlama İlkeleri', type: 'Vize Özeti - PDF', author: '@ahmet.kaya', iconColor: 'bg-red-100 text-red-600' },
+
+    { id: 2, title: 'Pazarlama İlkeleri', type: 'Final Çıkmış Sorular', author: '@ayse.demir', iconColor: 'bg-red-100 text-red-600' },
+
+    { id: 3, title: 'Makro İktisat', type: 'Tüm Dönem Formüller - Görsel', author: '@kubra.sag', iconColor: 'bg-blue-100 text-blue-600' },
+
+    { id: 4, title: 'Veri Tabanı Yön.', type: 'SQL Komutları - PDF', author: '@gokhan.lermi', iconColor: 'bg-purple-100 text-purple-600' },
+
+  ]);
+
+
+
+  const [mezunPosts, setMezunPosts] = useState([
+
     {
-      'id': 1,
-      'topluluk': 'UYBİST',
-      'komite': 'AR-GE',
-      'date': '24 Ekim',
-      'title': 'Flutter ile Mobil Geliştirme Zirvesi',
-      'desc': 'Sektörden uzmanların katılacağı bu zirvede mobil dünyanın geleceğini konuşuyoruz.',
-      'rating': 4.8,
-      'voteCount': 12
-    },
+
+      id: 1,
+
+      authorName: 'Mustafa Yılmaz',
+
+      authorRole: '2019 Mezunu • E-Ticaret Yöneticisi',
+
+      content: 'Bugün itibariyle Trendyol\'da Kıdemli E-Ticaret Yöneticisi olarak yeni pozisyonuma başladım! İnegöl İşletme\'de aldığımız pazarlama derslerinin sahada ne kadar değerli olduğunu bir kez daha anladım. Öğrenci arkadaşlara tavsiyem; dijital pazarlama araçlarına şimdiden aşina olun.',
+
+      likes: 42,
+
+      likedBy: [], 
+
+      comments: [
+
+        { id: 101, authorName: 'Ayşe Demir', text: 'Tebrikler Mustafa bey!' }
+
+      ]
+
+    }
+
+  ]);
+
+
+
+  const [mezunQuestions, setMezunQuestions] = useState([
+
     {
-      'id': 2,
-      'topluluk': 'UATT',
-      'komite': 'ORGANİZASYON',
-      'date': '30 Ekim',
-      'title': 'Dış Ticaret ve Gümrük Semineri',
-      'desc': 'İhracat süreçleri ve gümrükleme işlemleri hakkında temel bilgilendirme eğitimi.',
-      'rating': 4.2,
-      'voteCount': 8
-    }
-  ];
 
-  void _login(UserData user) {
-    setState(() {
-      currentUser = user;
-    });
-  }
+      id: 1,
 
-  void _logout() {
-    setState(() {
-      currentUser = null;
-      _showProfile = false;
-      _currentIndex = 0;
-    });
-  }
+      authorName: 'Gökhan Lermi',
 
-  @override
-  Widget build(BuildContext context) {
-    if (currentUser == null) {
-      return LoginScreen(onLogin: _login);
-    }
+      authorRole: 'Öğrenci',
 
-    final List<Widget> tabs = [
-      DuyurularTab(user: currentUser!, events: appEvents),
-      const KariyerTab(), // İçeriği genişletilebilir
-      RehberTab(user: currentUser!),
-      const AkademiTab(), // İçeriği genişletilebilir
-      const TalkTab(),    // İçeriği genişletilebilir
-    ];
+      category: 'Üretim/Ar-Ge',
 
-    return Scaffold(
-      backgroundColor: Colors.grey[50],
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF1A365D),
-        elevation: 0,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('KampüsAğ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.white)),
-            Text(
-              'Hoş geldin, ${currentUser!.role == 'admin' ? 'Yönetici' : currentUser!.role == 'alumni' ? 'Mezun' : 'Öğrenci'}',
-              style: TextStyle(fontSize: 12, color: Colors.blue[200]),
-            ),
-          ],
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: GestureDetector(
-              onTap: () {
-                setState(() {
-                  _showProfile = true;
-                });
-                // Profil Modal'ını aç
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (context) => ProfileView(user: currentUser!, onLogout: _logout),
-                );
-              },
-              child: CircleAvatar(
-                backgroundColor: Colors.white.withOpacity(0.2),
-                child: Text(
-                  getInitials(currentUser!.name),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-          )
-        ],
-      ),
-      body: tabs[_currentIndex],
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -5)),
-          ],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
-          type: BottomNavigationBarType.fixed,
-          selectedItemColor: const Color(0xFF1A365D),
-          unselectedItemColor: Colors.grey[400],
-          showUnselectedLabels: true,
-          selectedFontSize: 10,
-          unselectedFontSize: 10,
-          items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Duyurular'),
-            BottomNavigationBarItem(icon: Icon(Icons.work), label: 'Kariyer'),
-            BottomNavigationBarItem(icon: Icon(Icons.explore), label: 'Rehber'),
-            BottomNavigationBarItem(icon: Icon(Icons.school), label: 'Akademi'),
-            BottomNavigationBarItem(icon: Icon(Icons.forum), label: 'Talk'),
-          ],
-        ),
-      ),
-    );
-  }
-}
+      content: 'Ar-Ge departmanında staj yapmak istiyorum ama nereden başlayacağımı bilmiyorum. İnegöl\'deki mobilya firmalarının Ar-Ge süreçleri nasıl işliyor?',
 
-// --- GİRİŞ EKRANI ---
-class LoginScreen extends StatefulWidget {
-  final Function(UserData) onLogin;
-  const LoginScreen({super.key, required this.onLogin});
+      answers: [
 
-  @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
+        {
 
-class _LoginScreenState extends State<LoginScreen> {
-  bool isLoginMode = true;
-  String loginType = 'student'; // student, alumni, admin
-  String errorMessage = '';
+          id: 101,
 
-  final TextEditingController nameCtrl = TextEditingController();
-  final TextEditingController emailCtrl = TextEditingController();
-  final TextEditingController passCtrl = TextEditingController();
+          authorName: 'Ayşe Demir',
 
-  void _handleSimulateLogin() {
-    setState(() => errorMessage = '');
-    String email = emailCtrl.text.trim();
+          authorRole: '2020 Mezunu - Üretim/Ar-Ge',
 
-    if (loginType == 'student' && !email.endsWith('@ogr.uludag.edu.tr')) {
-      setState(() => errorMessage = 'Öğrenci işlemleri sadece @ogr.uludag.edu.tr uzantılı adreslerle yapılabilir.');
-      return;
-    }
+          content: 'Merhaba! Özellikle İnegöl\'de tasarım odaklı Ar-Ge çok revaçta. 3D modelleme programlarına giriş yapmanı öneririm. İstersen CV\'ni bana ilet, bizim fabrikada stajyer alımı olacak.'
 
-    String currentName = !isLoginMode ? nameCtrl.text : (loginType == 'alumni' ? "Ahmet Mezun" : "Öğrenci Kullanıcı");
-
-    UserData mockData = UserData(
-      role: loginType,
-      name: currentName.isEmpty ? "Gökhan Lermi" : currentName,
-      department: "Yönetim Bilişim Sistemleri",
-      phone: "+90 555 123 4567",
-      email: email.isEmpty ? "ornek@ogr.uludag.edu.tr" : email,
-      communities: ["UYBİST", "AR-GE"],
-      registeredEvents: [],
-      appliedJobs: [],
-      studentId: loginType != 'alumni' ? email.split('@')[0] : null,
-      sector: loginType == 'alumni' ? "Bilişim & Yazılım" : null,
-    );
-
-    widget.onLogin(mockData);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey[200],
-      body: Center(
-        child: SingleChildScrollView(
-          child: Container(
-            width: double.infinity,
-            margin: const EdgeInsets.symmetric(horizontal: 20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(32),
-              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 20)],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Header
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.only(top: 40, bottom: 30),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF1A365D),
-                    borderRadius: BorderRadius.only(topLeft: Radius.circular(32), topRight: Radius.circular(32), bottomLeft: Radius.circular(48), bottomRight: Radius.circular(48)),
-                  ),
-                  child: Column(
-                    children: [
-                      const Text('KampüsAğ', style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 5),
-                      Text('İnegöl İşletme Fakültesi', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 12)),
-                      const SizedBox(height: 20),
-                      // Login/Register Toggle
-                      Container(
-                        width: 220,
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(color: Colors.black.withOpacity(0.2), borderRadius: BorderRadius.circular(30)),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() => isLoginMode = true),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                  decoration: BoxDecoration(color: isLoginMode ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(30)),
-                                  child: Center(child: Text('Giriş Yap', style: TextStyle(color: isLoginMode ? const Color(0xFF1A365D) : Colors.white, fontSize: 12, fontWeight: FontWeight.bold))),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() => isLoginMode = false),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                  decoration: BoxDecoration(color: !isLoginMode ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(30)),
-                                  child: Center(child: Text('Kayıt Ol', style: TextStyle(color: !isLoginMode ? const Color(0xFF1A365D) : Colors.white, fontSize: 12, fontWeight: FontWeight.bold))),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    ],
-                  ),
-                ),
-                
-                // Form Alanı
-                Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    children: [
-                      // Role Toggle
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(10)),
-                        child: Row(
-                          children: ['student', 'alumni', 'admin'].map((role) {
-                            String label = role == 'student' ? 'Öğrenci' : role == 'alumni' ? 'Mezun' : 'Yönetici';
-                            bool isActive = loginType == role;
-                            return Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() { loginType = role; errorMessage = ''; }),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                  decoration: BoxDecoration(color: isActive ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(8), boxShadow: isActive ? [const BoxShadow(color: Colors.black12, blurRadius: 4)] : []),
-                                  child: Center(child: Text(label, style: TextStyle(color: isActive ? const Color(0xFF1A365D) : Colors.grey[500], fontSize: 12, fontWeight: FontWeight.bold))),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      
-                      if (errorMessage.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          margin: const EdgeInsets.only(bottom: 16),
-                          decoration: BoxDecoration(color: Colors.red[50], border: const Border(left: BorderSide(color: Colors.red, width: 4))),
-                          child: Text(errorMessage, style: TextStyle(color: Colors.red[700], fontSize: 12, fontWeight: FontWeight.bold)),
-                        ),
-
-                      if (!isLoginMode)
-                        _buildTextField(nameCtrl, 'Ad Soyad', Icons.person, 'Ad Soyadınızı Giriniz'),
-                      const SizedBox(height: 16),
-                      _buildTextField(emailCtrl, 'E-Posta', Icons.mail, 'ornek@ogr.uludag.edu.tr', isEmail: true),
-                      const SizedBox(height: 16),
-                      _buildTextField(passCtrl, 'Şifre', Icons.lock, '••••••••', isPassword: true),
-                      const SizedBox(height: 30),
-
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1A365D),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          onPressed: _handleSimulateLogin,
-                          child: Text(isLoginMode ? 'Giriş Yap' : 'Kayıt Ol', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-                        ),
-                      )
-                    ],
-                  ),
-                )
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTextField(TextEditingController controller, String label, IconData icon, String hint, {bool isPassword = false, bool isEmail = false}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: TextStyle(fontSize: 14, color: Colors.grey[600], fontWeight: FontWeight.w500)),
-        const SizedBox(height: 4),
-        TextField(
-          controller: controller,
-          obscureText: isPassword,
-          keyboardType: isEmail ? TextInputType.emailAddress : TextInputType.text,
-          decoration: InputDecoration(
-            prefixIcon: Icon(icon, color: Colors.grey[400], size: 20),
-            hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
-            filled: true,
-            fillColor: Colors.grey[50],
-            contentPadding: const EdgeInsets.symmetric(vertical: 14),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey[200]!)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF1A365D))),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// --- DUYURULAR SEKMESİ ---
-class DuyurularTab extends StatelessWidget {
-  final UserData user;
-  final List<Map<String, dynamic>> events;
-
-  const DuyurularTab({super.key, required this.user, required this.events});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: events.length + 1,
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return const Padding(
-            padding: EdgeInsets.only(bottom: 16),
-            child: Text('Topluluk Etkinlikleri', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          );
         }
-        final event = events[index - 1];
-        return Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Colors.grey[200]!)),
-          margin: const EdgeInsets.only(bottom: 16),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(color: Colors.blue[50], borderRadius: BorderRadius.circular(4)),
-                          child: Text(event['topluluk'], style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.blue[700])),
-                        ),
-                        const SizedBox(width: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(4)),
-                          child: Text(event['komite'], style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey[600])),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        Icon(Icons.calendar_today, size: 12, color: Colors.grey[400]),
-                        const SizedBox(width: 4),
-                        Text(event['date'], style: TextStyle(fontSize: 12, color: Colors.grey[500])),
-                      ],
-                    )
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(event['title'], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                Text(event['desc'], style: TextStyle(fontSize: 14, color: Colors.grey[600])),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF1A365D),
-                      side: const BorderSide(color: Color(0xFF1A365D)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Başarıyla kayıt olundu!')));
-                    },
-                    child: const Text('Kayıt Ol'),
-                  ),
-                )
-              ],
-            ),
-          ),
-        );
-      },
-    );
+
+      ]
+
+    }
+
+  ]);
+
+
+
+  const handleAddAppEvent = (newEvent) => setAppEvents([newEvent, ...appEvents]);
+
+  const handleAddAppJob = (newJob) => setAppJobs([newJob, ...appJobs]);
+
+  const handleDeleteAppEvent = (eventId) => setAppEvents(prev => prev.filter(e => e.id !== eventId));
+
+  const handleDeleteAppJob = (jobId) => setAppJobs(prev => prev.filter(j => j.id !== jobId));
+
+
+
+  const handleRegisterEvent = (event) => {
+
+    if (!user.registeredEvents.find(e => e.id === event.id)) {
+
+      setUser(prev => ({ ...prev, registeredEvents: [...prev.registeredEvents, event] }));
+
+    }
+
+  };
+
+
+
+  const handleCancelEvent = (eventId) => {
+
+    setUser(prev => ({ ...prev, registeredEvents: prev.registeredEvents.filter(e => e.id !== eventId) }));
+
+  };
+
+
+
+  const handleRateEvent = (eventId, rating) => {
+
+    setUser(prev => ({ ...prev, ratings: { ...prev.ratings, [eventId]: rating } }));
+
+  };
+
+
+
+  const handleApplyJob = (job) => {
+
+    if (!user.appliedJobs.find(j => j.id === job.id)) {
+
+      setUser(prev => ({ ...prev, appliedJobs: [...prev.appliedJobs, job] }));
+
+    }
+
+  };
+
+
+
+  const handleCancelJob = (jobId) => {
+
+    setUser(prev => ({ ...prev, appliedJobs: prev.appliedJobs.filter(j => j.id !== jobId) }));
+
+  };
+
+
+
+  const handleAddPost = (content) => {
+
+    const newPost = { id: Date.now(), authorName: user.name, authorRole: user.role === 'alumni' ? user.sector : 'Öğrenci', content: content, likes: 0, likedBy: [], comments: [] };
+
+    setMezunPosts([newPost, ...mezunPosts]);
+
+  };
+
+
+
+  const handleLikePost = (postId) => {
+
+    setMezunPosts(prev => prev.map(post => {
+
+      if (post.id === postId) {
+
+        const hasLiked = post.likedBy.includes(user.name);
+
+        return { ...post, likes: hasLiked ? post.likes - 1 : post.likes + 1, likedBy: hasLiked ? post.likedBy.filter(name => name !== user.name) : [...post.likedBy, user.name] };
+
+      }
+
+      return post;
+
+    }));
+
+  };
+
+
+
+  const handleAddComment = (postId, commentText) => {
+
+    setMezunPosts(prev => prev.map(post => {
+
+      if (post.id === postId) return { ...post, comments: [...post.comments, { id: Date.now(), authorName: user.name, text: commentText }] };
+
+      return post;
+
+    }));
+
+  };
+
+
+
+  const handleDeleteComment = (postId, commentId) => {
+
+    setMezunPosts(prev => prev.map(post => {
+
+      if (post.id === postId) return { ...post, comments: post.comments.filter(c => c.id !== commentId) };
+
+      return post;
+
+    }));
+
+  };
+
+
+
+  const handleAskQuestion = (category, content) => {
+
+    const newQ = { id: Date.now(), authorName: user.name, authorRole: user.role === 'alumni' ? user.sector : 'Öğrenci', category: category, content: content, answers: [] };
+
+    setMezunQuestions([newQ, ...mezunQuestions]); 
+
+  };
+
+
+
+  const handleDeleteQuestion = (questionId) => {
+
+    setMezunQuestions(prev => prev.filter(q => q.id !== questionId));
+
+  };
+
+
+
+  const handleAddAnswer = (questionId, answerContent) => {
+
+    setMezunQuestions(prev => prev.map(q => {
+
+      if(q.id === questionId) {
+
+        const newAnswer = { id: Date.now(), authorName: user.name, authorRole: user.sector || 'Mezun', content: answerContent };
+
+        return { ...q, answers: [...q.answers, newAnswer] };
+
+      }
+
+      return q;
+
+    }));
+
+  };
+
+
+
+  if (!user) {
+
+    return <LoginScreen onLogin={(userData) => setUser(userData)} />;
+
   }
+
+
+
+  return (
+
+    <div className="flex justify-center items-center h-screen bg-gray-200">
+
+      <style>{`
+
+        @keyframes pageEnter {
+
+          0% { opacity: 0; transform: translateY(15px) scale(0.99); }
+
+          100% { opacity: 1; transform: translateY(0) scale(1); }
+
+        }
+
+        .animate-page-enter {
+
+          animation: pageEnter 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+
+        }
+
+      `}</style>
+
+      <div className="w-full max-w-[400px] h-[800px] max-h-screen bg-gray-50 flex flex-col shadow-2xl relative overflow-hidden sm:rounded-[2rem] sm:border-8 border-gray-900">
+
+        
+
+        <header className="bg-[#1a365d] text-white p-4 pt-10 rounded-b-2xl shadow-md z-10 flex justify-between items-center">
+
+          <div>
+
+            <h1 className="text-xl font-bold">KampüsAğ</h1>
+
+            <p className="text-xs text-blue-200 opacity-80">
+
+              Hoş geldin, {user.role === 'admin' ? 'Yönetici' : user.role === 'alumni' ? 'Mezun' : 'Öğrenci'}
+
+            </p>
+
+          </div>
+
+          
+
+          <button 
+
+            onClick={() => setShowProfile(true)}
+
+            className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition-colors border-2 border-white/50 overflow-hidden shadow-inner"
+
+          >
+
+            <span className="font-bold text-sm tracking-widest">{getInitials(user.name)}</span>
+
+          </button>
+
+        </header>
+
+
+
+        <main className="flex-1 overflow-y-auto bg-gray-50 pb-20 relative">
+
+          <div key={activeTab} className="animate-page-enter min-h-full">
+
+            {activeTab === 'duyurular' && <DuyurularTab user={user} events={appEvents} onAddEvent={handleAddAppEvent} onDeleteEvent={handleDeleteAppEvent} onRegisterEvent={handleRegisterEvent} />}
+
+            {activeTab === 'kariyer' && <KariyerTab user={user} jobs={appJobs} onAddJob={handleAddAppJob} onDeleteJob={handleDeleteAppJob} onApplyJob={handleApplyJob} />}
+
+            {activeTab === 'akademi' && <AkademiTab user={user} notes={akademiNotes} setNotes={setAkademiNotes} />}
+
+            {activeTab === 'mezuntalk' && (
+
+              <MezunTalkTab 
+
+                user={user} 
+
+                posts={mezunPosts}
+
+                questions={mezunQuestions}
+
+                onAddPost={handleAddPost} 
+
+                onLikePost={handleLikePost}
+
+                onAddComment={handleAddComment}
+
+                onDeleteComment={handleDeleteComment}
+
+                onAskQuestion={handleAskQuestion}
+
+                onDeleteQuestion={handleDeleteQuestion}
+
+                onAddAnswer={handleAddAnswer} 
+
+              />
+
+            )}
+
+            {activeTab === 'rehber' && <RehberTab user={user} />}
+
+          </div>
+
+        </main>
+
+
+
+        <nav className="absolute bottom-0 w-full bg-white border-t border-gray-200 flex justify-between px-2 p-3 pb-6 shadow-[0_-5px_10px_rgba(0,0,0,0.05)] z-20">
+
+          <NavItem icon={<Home size={22} />} label="Duyurular" isActive={activeTab === 'duyurular'} onClick={() => setActiveTab('duyurular')} />
+
+          <NavItem icon={<Briefcase size={22} />} label="Kariyer" isActive={activeTab === 'kariyer'} onClick={() => setActiveTab('kariyer')} />
+
+          <NavItem icon={<Compass size={22} />} label="Rehber" isActive={activeTab === 'rehber'} onClick={() => setActiveTab('rehber')} />
+
+          <NavItem icon={<BookOpen size={22} />} label="Akademi" isActive={activeTab === 'akademi'} onClick={() => setActiveTab('akademi')} />
+
+          <NavItem icon={<MessageCircle size={22} />} label="Talk" isActive={activeTab === 'mezuntalk'} onClick={() => setActiveTab('mezuntalk')} />
+
+        </nav>
+
+
+
+        {showProfile && (
+
+          <ProfileView 
+
+            user={user} 
+
+            onClose={() => setShowProfile(false)} 
+
+            onLogout={() => { setUser(null); setShowProfile(false); }} 
+
+            onCancelEvent={handleCancelEvent}
+
+            onRateEvent={handleRateEvent}
+
+            onCancelJob={handleCancelJob} 
+
+          />
+
+        )}
+
+
+
+      </div>
+
+    </div>
+
+  );
+
 }
 
-// --- REHBER SEKMESİ (AI ENTEGRASYONU) ---
-class RehberTab extends StatefulWidget {
-  final UserData user;
-  const RehberTab({super.key, required this.user});
 
-  @override
-  State<RehberTab> createState() => _RehberTabState();
-}
 
-class _RehberTabState extends State<RehberTab> {
-  final TextEditingController _aiCtrl = TextEditingController();
-  List<Map<String, String>> messages = [];
-  bool isTyping = false;
+function LoginScreen({ onLogin }) {
 
-  @override
-  void initState() {
-    super.initState();
-    messages.add({'type': 'bot', 'text': 'Merhaba ${widget.user.name.split(' ')[0]}! Ben KampüsAğ AI Kariyer Koçun. Yeteneklerini veya hedeflerini bana yaz, sana en uygun kariyer haritasını birlikte çizelim!'});
-  }
+  const [authMode, setAuthMode] = useState('login'); 
 
-  Future<void> _sendMessage() async {
-    String text = _aiCtrl.text.trim();
-    if (text.isEmpty) return;
+  const [loginType, setLoginType] = useState('student'); 
 
-    setState(() {
-      messages.add({'type': 'user', 'text': text});
-      isTyping = true;
-      _aiCtrl.clear();
-    });
+  const [uploadStatus, setUploadStatus] = useState('idle'); 
 
-    // API Call Simulate (Gerçek API'yi bağlamak için React kodundaki Gemini API blokunu buraya uyarlayabilirsin)
-    await Future.delayed(const Duration(seconds: 2));
+  const [selectedFileName, setSelectedFileName] = useState(''); 
+
+  const fileInputRef = useRef(null); 
+
+
+
+  const [studentName, setStudentName] = useState('');
+
+  const [adminName, setAdminName] = useState('');
+
+  const [alumniName, setAlumniName] = useState('');
+
+  
+
+  const [phoneNumber, setPhoneNumber] = useState(''); 
+
+  const [studentDepartment, setStudentDepartment] = useState('YBS'); 
+
+
+
+  const [studentEmail, setStudentEmail] = useState('');
+
+  const [adminEmail, setAdminEmail] = useState('');
+
+  const [alumniEmail, setAlumniEmail] = useState('');
+
+  const [alumniSector, setAlumniSector] = useState('İnsan Kaynakları (İK)'); 
+
+  const [errorMessage, setErrorMessage] = useState(''); 
+
+
+
+  const handleSimulateLogin = (e) => {
+
+    e.preventDefault();
+
+    setErrorMessage(''); 
+
     
-    setState(() {
-      messages.add({'type': 'bot', 'text': 'YBS alanında ${text} üzerine kariyer yapmak harika bir fikir! Flutter ve Dart öğrenmeye devam ederek mobil geliştirme tarafında sağlam bir temel oluşturabilirsin.'});
-      isTyping = false;
-    });
-  }
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          color: Colors.white,
-          child: const Row(
-            children: [
-              Icon(Icons.smart_toy, color: Color(0xFF1A365D)),
-              SizedBox(width: 8),
-              Text('KampüsAğ AI Koçu', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: messages.length,
-            itemBuilder: (context, index) {
-              bool isUser = messages[index]['type'] == 'user';
-              return Align(
-                alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: isUser ? const Color(0xFF1A365D) : Colors.white,
-                    borderRadius: BorderRadius.only(
-                      topLeft: const Radius.circular(16),
-                      topRight: const Radius.circular(16),
-                      bottomLeft: Radius.circular(isUser ? 16 : 0),
-                      bottomRight: Radius.circular(isUser ? 0 : 16),
-                    ),
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 4)],
-                  ),
-                  child: Text(
-                    messages[index]['text']!,
-                    style: TextStyle(color: isUser ? Colors.white : Colors.black87, fontSize: 14),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        if (isTyping)
-          const Padding(
-            padding: EdgeInsets.all(8.0),
-            child: Align(alignment: Alignment.centerLeft, child: Text('AI Koç yazıyor...', style: TextStyle(fontSize: 12, color: Colors.grey))),
-          ),
-        Container(
-          padding: const EdgeInsets.all(8),
-          color: Colors.white,
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _aiCtrl,
-                  decoration: InputDecoration(
-                    hintText: 'Aklındaki soruları sor...',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
-                    filled: true,
-                    fillColor: Colors.grey[100],
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              CircleAvatar(
-                backgroundColor: const Color(0xFF1A365D),
-                child: IconButton(
-                  icon: const Icon(Icons.send, color: Colors.white, size: 20),
-                  onPressed: _sendMessage,
-                ),
-              )
-            ],
-          ),
-        )
-      ],
-    );
-  }
+    if (loginType === 'student') {
+
+      if (!studentEmail.endsWith('@ogr.uludag.edu.tr')) {
+
+        setErrorMessage('Öğrenci işlemleri sadece @ogr.uludag.edu.tr uzantılı mail adresleriyle yapılabilir.');
+
+        return;
+
+      }
+
+    } else if (loginType === 'admin') {
+
+      if (!adminEmail.endsWith('@ogr.uludag.edu.tr')) {
+
+        setErrorMessage('Yönetici işlemleri sadece yetkilendirilmiş @ogr.uludag.edu.tr adresleriyle yapılabilir.');
+
+        return;
+
+      }
+
+    } else if (loginType === 'alumni') {
+
+      if (alumniEmail.endsWith('@ogr.uludag.edu.tr')) {
+
+        setErrorMessage('Mezun kayıtları/girişleri okul e-postası ile değil, kişisel e-posta (Gmail vb.) ile yapılmalıdır.');
+
+        return;
+
+      }
+
+      if (authMode === 'register' && uploadStatus === 'idle') {
+
+        setErrorMessage('Lütfen mezuniyet belgenizi yükleyiniz.');
+
+        return;
+
+      } else if (authMode === 'register' && uploadStatus === 'scanning') {
+
+        setErrorMessage('Lütfen belgenizin doğrulanmasını bekleyiniz.');
+
+        return;
+
+      }
+
+    }
+
+    
+
+    const currentName = authMode === 'register' 
+
+      ? (loginType === 'student' ? studentName : (loginType === 'admin' ? adminName : alumniName))
+
+      : (loginType === 'alumni' ? "Ahmet Mezun" : "Gökhan Lermi"); 
+
+
+
+    const mockData = { 
+
+      role: loginType, 
+
+      name: currentName, 
+
+      department: loginType === 'student' ? studentDepartment : "Yönetim Bilişim Sistemleri", 
+
+      phone: authMode === 'register' ? phoneNumber : "+90 555 123 4567", 
+
+      email: loginType === 'alumni' ? alumniEmail : (loginType === 'student' ? studentEmail : adminEmail),
+
+      communities: ["UYBİST", "AR-GE"], 
+
+      registeredEvents: [], 
+
+      ratings: {},
+
+      appliedJobs: [] 
+
+    };
+
+
+
+    if (loginType === 'student' || loginType === 'admin') {
+
+      const currentEmail = loginType === 'student' ? studentEmail : adminEmail;
+
+      mockData.studentId = currentEmail.split('@')[0]; 
+
+    } else if (loginType === 'alumni') {
+
+      mockData.sector = authMode === 'register' ? alumniSector : "Bilişim & Yazılım"; 
+
+    }
+
+
+
+    onLogin(mockData);
+
+  };
+
+
+
+  return (
+
+    <div className="flex justify-center items-center h-screen bg-gray-200">
+
+      <div className="w-full max-w-[400px] h-[800px] max-h-screen bg-white flex flex-col shadow-2xl relative sm:rounded-[2rem] sm:border-8 border-gray-900 overflow-hidden">
+
+        
+
+        <div className="bg-[#1a365d] flex flex-col justify-center items-center text-white rounded-b-[3rem] p-6 pt-10 text-center relative z-10 shadow-md">
+
+          <h1 className="text-3xl font-bold mb-1">KampüsAğ</h1>
+
+          <p className="text-xs opacity-80 mb-5">İnegöl İşletme Fakültesi</p>
+
+
+
+          <div className="flex bg-black/20 p-1 rounded-full w-[220px]">
+
+            <button className={`flex-1 py-1.5 text-xs font-bold rounded-full transition-all ${authMode === 'login' ? 'bg-white text-[#1a365d] shadow-sm' : 'text-white hover:bg-white/10'}`} onClick={() => { setAuthMode('login'); setErrorMessage(''); }}>
+
+              Giriş Yap
+
+            </button>
+
+            <button className={`flex-1 py-1.5 text-xs font-bold rounded-full transition-all ${authMode === 'register' ? 'bg-white text-[#1a365d] shadow-sm' : 'text-white hover:bg-white/10'}`} onClick={() => { setAuthMode('register'); setErrorMessage(''); }}>
+
+              Kayıt Ol
+
+            </button>
+
+          </div>
+
+        </div>
+
+
+
+        <div className="flex-1 p-6 flex flex-col overflow-y-auto">
+
+          <div className="flex bg-gray-100 rounded-lg p-1 mb-4 shrink-0">
+
+            <button className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${loginType === 'student' ? 'bg-white shadow text-[#1a365d]' : 'text-gray-500'}`} onClick={() => { setLoginType('student'); setErrorMessage(''); }}>
+
+              Öğrenci
+
+            </button>
+
+            <button className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${loginType === 'alumni' ? 'bg-white shadow text-[#1a365d]' : 'text-gray-500'}`} onClick={() => { setLoginType('alumni'); setErrorMessage(''); }}>
+
+              Mezun
+
+            </button>
+
+            <button className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${loginType === 'admin' ? 'bg-white shadow text-[#1a365d]' : 'text-gray-500'}`} onClick={() => { setLoginType('admin'); setErrorMessage(''); }}>
+
+              Yönetici
+
+            </button>
+
+          </div>
+
+
+
+          {errorMessage && (
+
+            <div className="bg-red-50 border-l-4 border-red-500 p-3 mb-4 rounded-r-lg shrink-0">
+
+              <p className="text-xs font-semibold text-red-700">{errorMessage}</p>
+
+            </div>
+
+          )}
+
+
+
+          <form onSubmit={handleSimulateLogin} className="flex flex-col gap-4 flex-1">
+
+            {loginType === 'student' && (
+
+              <>
+
+                {authMode === 'register' && (
+
+                  <>
+
+                    <div>
+
+                      <label className="text-sm text-gray-600 mb-1 block">Ad Soyad</label>
+
+                      <div className="relative">
+
+                        <User className="absolute left-3 top-3 text-gray-400" size={18} />
+
+                        <input type="text" value={studentName} onChange={(e) => setStudentName(e.target.value)} placeholder="Ad Soyadınızı Giriniz" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required />
+
+                      </div>
+
+                    </div>
+
+                    <div>
+
+                      <label className="text-sm text-gray-600 mb-1 block">Telefon Numarası</label>
+
+                      <div className="relative">
+
+                        <Phone className="absolute left-3 top-3 text-gray-400" size={18} />
+
+                        <input type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="5XX XXX XX XX" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required />
+
+                      </div>
+
+                    </div>
+
+                    <div>
+
+                      <label className="text-sm text-gray-600 mb-1 block">Bölüm</label>
+
+                      <div className="relative">
+
+                        <BookOpen className="absolute left-3 top-3 text-gray-400" size={18} />
+
+                        <select value={studentDepartment} onChange={(e) => setStudentDepartment(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d] text-gray-700 appearance-none" required>
+
+                          <option value="YBS">YBS</option>
+
+                          <option value="UTİ">UTİ</option>
+
+                          <option value="İŞLETME">İŞLETME</option>
+
+                        </select>
+
+                      </div>
+
+                    </div>
+
+                  </>
+
+                )}
+
+                <div>
+
+                  <label className="text-sm text-gray-600 mb-1 block">Okul E-Postası</label>
+
+                  <div className="relative"><Mail className="absolute left-3 top-3 text-gray-400" size={18} /><input type="email" value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)} placeholder="ogrencinumarasi@ogr.uludag.edu.tr" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required /></div>
+
+                </div>
+
+                <div>
+
+                  <label className="text-sm text-gray-600 mb-1 block">Şifre</label>
+
+                  <div className="relative"><Lock className="absolute left-3 top-3 text-gray-400" size={18} /><input type="password" placeholder="••••••••" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required /></div>
+
+                </div>
+
+              </>
+
+            )}
+
+
+
+            {loginType === 'alumni' && (
+
+              <div className="space-y-4">
+
+                {authMode === 'register' && (<p className="text-xs text-blue-600 mb-4 bg-blue-50 p-2 rounded border border-blue-100">Mezun ağına katılmak için belgenizi yükleyin. e-Devlet barkodunuz sistemimiz tarafından otomatik taranıp onaylanacaktır.</p>)}
+
+                {authMode === 'register' && (
+
+                  <>
+
+                    <div>
+
+                      <label className="text-sm text-gray-600 mb-1 block">Ad Soyad</label>
+
+                      <div className="relative"><User className="absolute left-3 top-3 text-gray-400" size={18} /><input type="text" value={alumniName} onChange={(e) => setAlumniName(e.target.value)} placeholder="Ad Soyad" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required /></div>
+
+                    </div>
+
+                    <div>
+
+                      <label className="text-sm text-gray-600 mb-1 block">Telefon Numarası</label>
+
+                      <div className="relative"><Phone className="absolute left-3 top-3 text-gray-400" size={18} /><input type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="5XX XXX XX XX" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required /></div>
+
+                    </div>
+
+                    <div>
+
+                      <label className="text-sm text-gray-600 mb-1 block">Çalışma Alanı (Sektör)</label>
+
+                      <select value={alumniSector} onChange={(e) => setAlumniSector(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 focus:outline-none text-gray-700 appearance-none">
+
+                        <option value="İnsan Kaynakları (İK)">İnsan Kaynakları (İK)</option>
+
+                        <option value="Satış & Pazarlama">Satış & Pazarlama</option>
+
+                        <option value="Finans & Muhasebe">Finans & Muhasebe</option>
+
+                        <option value="Üretim & Ar-Ge">Üretim & Ar-Ge</option>
+
+                        <option value="Bilişim & Yazılım">Bilişim & Yazılım</option>
+
+                        <option value="Girişimcilik / Diğer">Girişimcilik / Diğer</option>
+
+                      </select>
+
+                    </div>
+
+                  </>
+
+                )}
+
+                <div>
+
+                  <label className="text-sm text-gray-600 mb-1 block">Kişisel E-Posta</label>
+
+                  <div className="relative"><Mail className="absolute left-3 top-3 text-gray-400" size={18} /><input type="email" value={alumniEmail} onChange={(e) => setAlumniEmail(e.target.value)} placeholder="ornek@gmail.com" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required /></div>
+
+                </div>
+
+                <div>
+
+                  <label className="text-sm text-gray-600 mb-1 block">Şifre</label>
+
+                  <div className="relative"><Lock className="absolute left-3 top-3 text-gray-400" size={18} /><input type="password" placeholder="••••••••" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required /></div>
+
+                </div>
+
+                {authMode === 'register' && (
+
+                  <div>
+
+                    <label className="text-sm text-gray-600 mb-1 block">Mezuniyet Belgesi (e-Devlet)</label>
+
+                    <input type="file" ref={fileInputRef} className="hidden" accept=".pdf,image/*" onChange={(e) => { const file = e.target.files[0]; if (file) { setSelectedFileName(file.name); setUploadStatus('scanning'); setTimeout(() => setUploadStatus('verified'), 2000); } }} />
+
+                    <div onClick={() => uploadStatus === 'idle' && fileInputRef.current?.click()} className={`border-2 border-dashed rounded-lg p-4 flex flex-col items-center justify-center transition-all ${uploadStatus === 'idle' ? 'border-gray-300 text-gray-500 bg-gray-50 cursor-pointer hover:bg-gray-100' : uploadStatus === 'scanning' ? 'border-blue-300 text-blue-500 bg-blue-50' : 'border-green-300 text-green-600 bg-green-50'}`}>
+
+                      {uploadStatus === 'idle' && (<><Upload size={24} className="mb-2" /><span className="text-xs font-bold">Belge Seçmek İçin Dokunun</span><span className="text-[10px] mt-1">PDF veya Görsel Yükleyin</span></>)}
+
+                      {uploadStatus === 'scanning' && (<><Loader size={24} className="mb-2 animate-spin" /><span className="text-xs font-bold">e-Devlet QR Okunuyor...</span><span className="text-[10px] mt-1 text-blue-700 truncate max-w-[200px]">{selectedFileName}</span></>)}
+
+                      {uploadStatus === 'verified' && (<><CheckCircle size={24} className="mb-2" /><span className="text-xs font-bold">Barkod Onaylandı!</span><span className="text-[10px] mt-1 text-green-700 truncate max-w-[200px]">{selectedFileName} yüklendi</span></>)}
+
+                    </div>
+
+                  </div>
+
+                )}
+
+              </div>
+
+            )}
+
+
+
+            {loginType === 'admin' && (
+
+              <>
+
+                <p className="text-xs text-red-600 mb-2">Sadece Yetkili Topluluk Başkanları ve Yönetim işlem yapabilir.</p>
+
+                {authMode === 'register' && (
+
+                  <>
+
+                    <div>
+
+                      <label className="text-sm text-gray-600 mb-1 block">Ad Soyad</label>
+
+                      <div className="relative"><User className="absolute left-3 top-3 text-gray-400" size={18} /><input type="text" value={adminName} onChange={(e) => setAdminName(e.target.value)} placeholder="Ad Soyadınızı Giriniz" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required /></div>
+
+                    </div>
+
+                    <div>
+
+                      <label className="text-sm text-gray-600 mb-1 block">Telefon Numarası</label>
+
+                      <div className="relative"><Phone className="absolute left-3 top-3 text-gray-400" size={18} /><input type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="5XX XXX XX XX" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required /></div>
+
+                    </div>
+
+                  </>
+
+                )}
+
+                <div>
+
+                  <label className="text-sm text-gray-600 mb-1 block">Okul E-Postası</label>
+
+                  <div className="relative"><Mail className="absolute left-3 top-3 text-gray-400" size={18} /><input type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} placeholder="Yetkili Okul E-Postası (@ogr.uludag.edu.tr)" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required /></div>
+
+                </div>
+
+                <div>
+
+                  <label className="text-sm text-gray-600 mb-1 block">Şifre</label>
+
+                  <div className="relative"><Lock className="absolute left-3 top-3 text-gray-400" size={18} /><input type="password" placeholder="Admin Şifresi" className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:border-[#1a365d]" required /></div>
+
+                </div>
+
+              </>
+
+            )}
+
+
+
+            <button type="submit" className="mt-auto shrink-0 bg-[#1a365d] text-white py-3.5 rounded-xl font-bold hover:bg-blue-900 transition-colors shadow-lg active:scale-95">
+
+              {authMode === 'login' ? 'Giriş Yap' : 'Kayıt Ol'}
+
+            </button>
+
+          </form>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  );
+
 }
 
-// --- BOŞ SEKMELER VE PROFİL ---
-class KariyerTab extends StatelessWidget { const KariyerTab({super.key}); @override Widget build(BuildContext context) { return const Center(child: Text("Kariyer Sekmesi")); } }
-class AkademiTab extends StatelessWidget { const AkademiTab({super.key}); @override Widget build(BuildContext context) { return const Center(child: Text("Akademi Sekmesi")); } }
-class TalkTab extends StatelessWidget { const TalkTab({super.key}); @override Widget build(BuildContext context) { return const Center(child: Text("Mezun Talk Sekmesi")); } }
 
-class ProfileView extends StatelessWidget {
-  final UserData user;
-  final VoidCallback onLogout;
 
-  const ProfileView({super.key, required this.user, required this.onLogout});
+function RehberTab({ user }) {
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.8,
-      decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(color: Color(0xFF1A365D), borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Profilim', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-                IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Navigator.pop(context)),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Center(
-                  child: CircleAvatar(
-                    radius: 40,
-                    backgroundColor: Colors.blue[50],
-                    child: Text(getInitials(user.name), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF1A365D))),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Center(child: Text(user.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
-                Center(child: Text(user.department, style: const TextStyle(fontSize: 14, color: Colors.grey))),
-                const SizedBox(height: 30),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red[50], foregroundColor: Colors.red, elevation: 0),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    onLogout();
-                  },
-                  child: const Text('Sistemden Çıkış Yap'),
-                )
-              ],
-            ),
-          )
-        ],
-      ),
+  const defaultDept = user.department === "Yönetim Bilişim Sistemleri" ? "YBS" : 
+
+                     (user.department === "Uluslararası Ticaret" ? "UTİ" : 
+
+                     (user.department === "İşletme" ? "İŞLETME" : "YBS"));
+
+  
+
+  const [activeDept, setActiveDept] = useState(defaultDept);
+
+  const [selectedPath, setSelectedPath] = useState(null); 
+
+  const [isAIOpen, setIsAIOpen] = useState(false);
+
+  const [aiInput, setAiInput] = useState('');
+
+  const [isAiTyping, setIsAiTyping] = useState(false); 
+
+  
+
+  const [aiMessages, setAiMessages] = useState([
+
+    { type: 'bot', text: `Merhaba ${user.name.split(' ')[0]}! Ben KampüsAğ AI Kariyer Koçun. ${activeDept} okuyorsun. Yeteneklerini, hayallerini veya hedeflerini bana yaz, sana en uygun kariyer haritasını birlikte çizelim!` }
+
+  ]);
+
+
+
+  const handleAiSubmit = async () => {
+
+    if(!aiInput.trim()) return;
+
+    
+
+    const userMsg = aiInput;
+
+    setAiMessages(prev => [...prev, { type: 'user', text: userMsg }]);
+
+    setAiInput('');
+
+    setIsAiTyping(true); 
+
+
+
+    const systemPrompt = `Sen İnegöl İşletme Fakültesi öğrencilerine kariyer rehberliği yapan, motive edici, zeki ve samimi bir yapay zeka asistanısın. Adın: KampüsAğ AI.
+
+    Karşındaki öğrencinin bölümü: ${activeDept}. 
+
+    Sana kariyer hedefleri, yetenekleri veya kafasına takılan sorunları soracak. Ona uzun ve sıkıcı paragraflar yerine kısa, okunması kolay, pratik ve doğrudan hedefe yönelik cevaplar ver. 
+
+    ÖNEMLİ KURAL: Lütfen cevaplarında (**) gibi Markdown sembolleri KULLANMA, düz metin yaz. Sadece çok gerekliyse tire (-) ile listeleme yapabilirsin.`;
+
+
+
+    const apiKey = ""; 
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+    const payload = {
+
+      contents: [{ parts: [{ text: userMsg }] }],
+
+      systemInstruction: { parts: [{ text: systemPrompt }] }
+
+    };
+
+
+
+    const delays = [1000, 2000, 4000, 8000, 16000];
+
+    let botReply = "Bağlantı hatası oluştu, lütfen internetini kontrol edip tekrar dene.";
+
+
+
+    for (let attempt = 0; attempt < 6; attempt++) {
+
+      try {
+
+        const response = await fetch(url, {
+
+          method: 'POST',
+
+          headers: { 'Content-Type': 'application/json' },
+
+          body: JSON.stringify(payload)
+
+        });
+
+
+
+        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+
+        
+
+        const result = await response.json();
+
+        if (result.candidates && result.candidates[0].content.parts[0].text) {
+
+          botReply = result.candidates[0].content.parts[0].text;
+
+          break; 
+
+        }
+
+      } catch (error) {
+
+        if (attempt < 5) {
+
+          await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+
+        }
+
+      }
+
+    }
+
+
+
+    setAiMessages(prev => [...prev, { type: 'bot', text: botReply }]);
+
+    setIsAiTyping(false); 
+
+  };
+
+
+
+  const careerPaths = {
+
+    'YBS': [
+
+      { title: 'Mobil Developer', icon: <Phone size={18}/>, color: 'text-blue-600 bg-blue-100 border-blue-200', desc: 'iOS ve Android platformları için yenilikçi mobil uygulamalar tasarlayıp geliştirme.', skills: 'Flutter, Swift, Kotlin, Firebase' },
+
+      { title: 'Fullstack Development', icon: <Network size={18}/>, color: 'text-orange-600 bg-orange-100 border-orange-200', desc: 'Hem sunucu (backend) hem de arayüz (frontend) süreçlerine hakim olarak uçtan uca proje geliştirme.', skills: 'Node.js, React, MongoDB, Docker' },
+
+      { title: 'Veri Bilimi ve Analitiği', icon: <Search size={18}/>, color: 'text-indigo-600 bg-indigo-100 border-indigo-200', desc: 'Şirketlerin büyük verilerini analiz edip anlamlı raporlar oluşturma.', skills: 'Python, SQL, PowerBI, Tableau' },
+
+      { title: 'İş Analistliği (BA)', icon: <FileText size={18}/>, color: 'text-red-600 bg-red-100 border-red-200', desc: 'Yazılım ekibi ile müşteri arasındaki köprüyü kuran, süreçleri tasarlayan rol.', skills: 'UML, Agile/Scrum, JIRA, SQL' },
+
+      { title: 'Product Owner', icon: <User size={18}/>, color: 'text-green-600 bg-green-100 border-green-200', desc: 'Ürünün vizyonunu belirleme, geliştirme ekibini yönlendirme ve kullanıcı ihtiyaçlarını ürüne yansıtma.', skills: 'Agile/Scrum, JIRA, Ürün Stratejisi' }
+
+    ],
+
+    'UTİ': [
+
+      { title: 'Dış Ticaret Uzmanı', icon: <Network size={18}/>, color: 'text-green-600 bg-green-100 border-green-200', desc: 'İhracat ve ithalat operasyonlarını uçtan uca yürütme.', skills: 'Akreditif, Gümrük Mevzuatı, İleri İngilizce' },
+
+      { title: 'Tedarik Zinciri ve Lojistik', icon: <Search size={18}/>, color: 'text-blue-600 bg-blue-100 border-blue-200', desc: 'Ürünün hammaddeden müşteriye ulaşana kadarki sürecini optimize etme.', skills: 'ERP, Stok Yönetimi, Lojistik Planlama' },
+
+      { title: 'E-İhracat (Sınır Ötesi E-Ticaret)', icon: <Sparkles size={18}/>, color: 'text-purple-600 bg-purple-100 border-purple-200', desc: 'Amazon, Etsy gibi global pazaryerleri üzerinden dijital yollarla uluslararası satış yapma.', skills: 'Dijital Pazarlama, Amazon FBA, Pazar Araştırması' }
+
+    ],
+
+    'İŞLETME': [
+
+      { title: 'Finans ve Denetim', icon: <Search size={18}/>, color: 'text-blue-600 bg-blue-100 border-blue-200', desc: 'Şirket bütçesini, nakit akışını yönetme ve bağımsız denetim süreçleri.', skills: 'UFRS, Bilanço Analizi, Excel' },
+
+      { title: 'Marka ve Pazarlama', icon: <Sparkles size={18}/>, color: 'text-orange-600 bg-orange-100 border-orange-200', desc: 'Ürün stratejileri, dijital pazarlama ve tüketici davranışları analizi.', skills: 'Google Ads, SEO, Stratejik Planlama' },
+
+      { title: 'Girişimcilik ve İş Geliştirme', icon: <Briefcase size={18}/>, color: 'text-green-600 bg-green-100 border-green-200', desc: 'Yeni iş fikirleri bulma, start-up kurma veya şirketlerin pazar payını büyütme.', skills: 'İş Planı Hazırlama, Liderlik, Risk Yönetimi' }
+
+    ]
+
+  };
+
+
+
+  const currentPaths = careerPaths[activeDept];
+
+
+
+  if (selectedPath) {
+
+    const iconColorParts = selectedPath.color.split(' ');
+
+    const bgClass = iconColorParts.find(c => c.startsWith('bg-'));
+
+    const textClass = iconColorParts.find(c => c.startsWith('text-'));
+
+
+
+    return (
+
+      <div className="p-4 relative min-h-full flex flex-col animate-[fade-in_0.2s_ease-out]">
+
+        <button 
+
+          onClick={() => setSelectedPath(null)} 
+
+          className="flex items-center gap-1 text-gray-500 hover:text-gray-800 font-medium text-sm mb-4 active:scale-95 transition-transform w-fit"
+
+        >
+
+          <ChevronLeft size={18} /> Geri Dön
+
+        </button>
+
+
+
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex-1 flex flex-col overflow-y-auto">
+
+          <div className="flex flex-col items-center text-center border-b border-gray-100 pb-5 mb-5">
+
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-3 ${bgClass} ${textClass}`}>
+
+               {selectedPath.icon}
+
+            </div>
+
+            <h2 className="text-xl font-bold text-gray-800">{selectedPath.title}</h2>
+
+            <span className="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-[10px] font-bold mt-2 uppercase tracking-wide">
+
+              {activeDept} Kariyer Yolu
+
+            </span>
+
+          </div>
+
+
+
+          <div className="flex-1 pr-1">
+
+            <h3 className="text-sm font-bold text-gray-800 mb-2">Alan Hakkında</h3>
+
+            <p className="text-sm text-gray-600 mb-6 leading-relaxed">{selectedPath.desc}</p>
+
+
+
+            <h3 className="text-sm font-bold text-gray-800 mb-3">Gerekli Yetkinlikler & Araçlar</h3>
+
+            <div className="flex flex-wrap gap-2 mb-8">
+
+              {selectedPath.skills.split(', ').map((skill, idx) => (
+
+                <span key={idx} className="bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg text-xs font-bold border border-blue-100">
+
+                  {skill}
+
+                </span>
+
+              ))}
+
+            </div>
+
+
+
+            <div className="bg-gradient-to-br from-indigo-50 to-purple-50 p-5 rounded-2xl border border-indigo-100/50 shadow-inner">
+
+              <h4 className="text-sm font-bold text-indigo-900 mb-2 flex items-center gap-1.5">
+
+                <Sparkles size={16} className="text-indigo-600" /> AI Tavsiyesi İster misin?
+
+              </h4>
+
+              <p className="text-xs text-indigo-700 mb-4 leading-relaxed">
+
+                Bu alanın sana uygun olup olmadığını, neleri öğrenmen gerektiğini veya mülakat süreçlerini <strong>KampüsAğ AI Koçuna</strong> sorabilirsin.
+
+              </p>
+
+              <button
+
+                onClick={() => {
+
+                  setAiInput(`${selectedPath.title} kariyerine yönelmek istiyorum, bana bir yol haritası çizer misin? Hangi konulardan başlamalıyım?`);
+
+                  setSelectedPath(null); 
+
+                  setIsAIOpen(true); 
+
+                }}
+
+                className="w-full py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl text-sm font-bold shadow-md active:scale-95 transition-all flex justify-center items-center gap-2"
+
+              >
+
+                AI Koçuna Sor <ArrowRight size={16} />
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
     );
+
   }
+
+
+
+  return (
+
+    <div className="p-4 relative min-h-full flex flex-col">
+
+      <div className="flex justify-between items-center mb-4">
+
+        <h2 className="text-xl font-bold text-gray-800">Kariyer Rehberi</h2>
+
+      </div>
+
+
+
+      <div className="flex bg-gray-100 rounded-lg p-1 mb-6 shrink-0">
+
+        <button className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${activeDept === 'YBS' ? 'bg-white shadow text-[#1a365d]' : 'text-gray-500'}`} onClick={() => setActiveDept('YBS')}>YBS</button>
+
+        <button className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${activeDept === 'UTİ' ? 'bg-white shadow text-[#1a365d]' : 'text-gray-500'}`} onClick={() => setActiveDept('UTİ')}>UTİ</button>
+
+        <button className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${activeDept === 'İŞLETME' ? 'bg-white shadow text-[#1a365d]' : 'text-gray-500'}`} onClick={() => setActiveDept('İŞLETME')}>İŞLETME</button>
+
+      </div>
+
+
+
+      <div className="flex items-center gap-2 mb-4">
+
+        <Compass size={18} className="text-[#1a365d]"/>
+
+        <h3 className="text-sm font-bold text-gray-800">{activeDept} İçin Kariyer Dalları</h3>
+
+      </div>
+
+
+
+      <div className="relative border-l-2 border-gray-200 ml-4 pl-6 space-y-6 pb-24">
+
+        {currentPaths.map((path, idx) => (
+
+          <div key={idx} className="relative">
+
+            <div className={`absolute -left-[35px] top-4 w-5 h-5 rounded-full border-4 border-white shadow-sm flex items-center justify-center ${path.color.split(' ')[0]} ${path.color.split(' ')[1]}`}></div>
+
+            
+
+            <div 
+
+              className={`bg-white rounded-xl p-4 shadow-sm border ${path.color.split(' ')[2]} cursor-pointer active:scale-95 hover:shadow-md transition-all`}
+
+              onClick={() => setSelectedPath(path)}
+
+            >
+
+              <div className="flex items-center gap-2 mb-2">
+
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${path.color}`}>
+
+                  {path.icon}
+
+                </div>
+
+                <div className="flex-1 flex justify-between items-center">
+
+                  <h4 className="font-bold text-sm text-gray-800">{path.title}</h4>
+
+                  <ChevronRight size={16} className="text-gray-400" />
+
+                </div>
+
+              </div>
+
+              <p className="text-xs text-gray-600 mb-3 leading-relaxed line-clamp-2">{path.desc}</p>
+
+              <div className="bg-gray-50 p-2 rounded-lg border border-gray-100">
+
+                <span className="text-[10px] font-bold text-gray-400 block mb-1">Öğrenilmesi Gerekenler:</span>
+
+                <span className="text-xs font-semibold text-[#1a365d] line-clamp-1">{path.skills}</span>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        ))}
+
+      </div>
+
+
+
+      <button 
+
+        onClick={() => setIsAIOpen(true)}
+
+        className="absolute bottom-6 right-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full p-4 shadow-[0_10px_20px_rgba(79,70,229,0.3)] flex items-center gap-2 hover:scale-105 active:scale-95 transition-all z-20 group"
+
+      >
+
+        <Sparkles size={24} className="group-hover:animate-spin" />
+
+        <span className="font-bold text-sm pr-1">AI Koçu</span>
+
+      </button>
+
+
+
+      {isAIOpen && (
+
+        <div className="absolute inset-0 z-50 flex flex-col bg-gray-50 animate-[slide-in-bottom_0.3s_ease-out]">
+
+          <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4 pt-10 rounded-b-3xl shadow-lg flex justify-between items-center">
+
+            <div className="flex items-center gap-2">
+
+              <Bot size={24} />
+
+              <div>
+
+                <h3 className="text-base font-bold">KampüsAğ AI</h3>
+
+                <p className="text-[10px] text-blue-100 opacity-80">Kariyer Asistanınız</p>
+
+              </div>
+
+            </div>
+
+            <button onClick={() => setIsAIOpen(false)} className="p-2 bg-white/10 rounded-full hover:bg-white/20 transition-colors">
+
+              <X size={20} />
+
+            </button>
+
+          </div>
+
+
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+
+            {aiMessages.map((msg, idx) => (
+
+              <div key={idx} className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}>
+
+                <div className={`max-w-[85%] rounded-2xl p-3 text-sm shadow-sm ${
+
+                  msg.type === 'user' 
+
+                    ? 'bg-[#1a365d] text-white rounded-tr-none' 
+
+                    : 'bg-white text-gray-800 border border-gray-100 rounded-tl-none'
+
+                }`}>
+
+                  {msg.text}
+
+                </div>
+
+              </div>
+
+            ))}
+
+            
+
+            {isAiTyping && (
+
+              <div className="flex justify-start">
+
+                <div className="bg-white border border-gray-100 text-gray-500 rounded-2xl rounded-tl-none px-4 py-3 text-xs flex gap-1.5 items-center w-fit shadow-sm">
+
+                  <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></span>
+
+                  <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+
+                  <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+
+                </div>
+
+              </div>
+
+            )}
+
+          </div>
+
+
+
+          <div className="p-4 bg-white border-t border-gray-100">
+
+            <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-full p-1 pl-4 shadow-inner">
+
+              <input 
+
+                type="text" 
+
+                placeholder="Aklındaki soruları sor..." 
+
+                value={aiInput}
+
+                onChange={(e) => setAiInput(e.target.value)}
+
+                onKeyDown={(e) => e.key === 'Enter' && handleAiSubmit()}
+
+                className="flex-1 bg-transparent text-sm focus:outline-none"
+
+                disabled={isAiTyping}
+
+              />
+
+              <button 
+
+                onClick={handleAiSubmit}
+
+                disabled={isAiTyping || !aiInput.trim()}
+
+                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-md transition-all ${
+
+                  isAiTyping || !aiInput.trim() ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-gradient-to-r from-blue-600 to-purple-600 text-white active:scale-95'
+
+                }`}
+
+              >
+
+                <ArrowRight size={18} />
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
+    </div>
+
+  );
+
+}
+
+
+
+function DuyurularTab({ user, events, onAddEvent, onDeleteEvent, onRegisterEvent }) {
+
+  const [toastMessage, setToastMessage] = useState(null); 
+
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+
+  const [isAddEventOpen, setIsAddEventOpen] = useState(false); 
+
+  const [eventToDelete, setEventToDelete] = useState(null); 
+
+  
+
+  const [selectedTopluluklar, setSelectedTopluluklar] = useState([]);
+
+  const [selectedKomiteler, setSelectedKomiteler] = useState([]);
+
+  const toplulukOptions = ['UYBİST', 'UATT', 'İNİT'];
+
+  const komiteOptions = ['ORGANİZASYON', 'SOSYAL SORUMLULUK', 'SOSYAL MEDYA', 'SPONSORLUK', 'AR-GE'];
+
+
+
+  const [newEventTitle, setNewEventTitle] = useState('');
+
+  const [newEventDesc, setNewEventDesc] = useState('');
+
+  const [newEventTopluluk, setNewEventTopluluk] = useState('UYBİST');
+
+  const [newEventKomite, setNewEventKomite] = useState('ORGANİZASYON');
+
+
+
+  const handleRegister = (event) => {
+
+    const isAlreadyRegistered = user.registeredEvents?.find(e => e.id === event.id);
+
+    if (isAlreadyRegistered) setToastMessage('Bu etkinliğe zaten kayıtlısınız!');
+
+    else { onRegisterEvent(event); setToastMessage('Başarıyla kayıt olundu !'); }
+
+    setTimeout(() => setToastMessage(null), 3000);
+
+  };
+
+
+
+  const handleAddSubmit = () => {
+
+    if(!newEventTitle.trim() || !newEventDesc.trim()) return;
+
+    const bugun = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+
+    // Yeni eklenen etkinlikler artık default rating ve voteCount ile başlar
+
+    const newEvent = { id: Date.now(), topluluk: newEventTopluluk, komite: newEventKomite, date: bugun, title: newEventTitle, desc: newEventDesc, colorClass: 'text-blue-600 bg-blue-50', rating: 0, voteCount: 0 };
+
+    onAddEvent(newEvent);
+
+    setIsAddEventOpen(false); setNewEventTitle(''); setNewEventDesc('');
+
+    setToastMessage('Yeni duyuru paylaşıldı!');
+
+    setTimeout(() => setToastMessage(null), 3000);
+
+  };
+
+
+
+  const filteredEvents = events.filter(event => {
+
+    const toplulukMatch = selectedTopluluklar.length === 0 || selectedTopluluklar.includes(event.topluluk);
+
+    const komiteMatch = selectedKomiteler.length === 0 || selectedKomiteler.includes(event.komite);
+
+    return toplulukMatch && komiteMatch; 
+
+  });
+
+
+
+  const toggleTopluluk = (t) => setSelectedTopluluklar(prev => prev.includes(t) ? prev.filter(item => item !== t) : [...prev, t]);
+
+  const toggleKomite = (k) => setSelectedKomiteler(prev => prev.includes(k) ? prev.filter(item => item !== k) : [...prev, k]);
+
+  const activeFilterCount = selectedTopluluklar.length + selectedKomiteler.length;
+
+
+
+  return (
+
+    <div className="p-4 relative min-h-full flex flex-col">
+
+      {toastMessage && (<div className="absolute top-0 left-0 w-full flex justify-center z-50 animate-bounce"><div className="bg-green-500 text-white px-6 py-2 rounded-full shadow-lg text-sm font-bold flex items-center gap-2">✅ {toastMessage}</div></div>)}
+
+      <div className="flex justify-between items-center mb-4">
+
+        <h2 className="text-xl font-bold text-gray-800">Topluluk Etkinlikleri</h2>
+
+        <div className="flex gap-2">
+
+          {user.role === 'admin' && (<button onClick={() => setIsAddEventOpen(true)} className="flex items-center gap-1 text-[#1a365d] bg-blue-100 px-3 py-1.5 rounded-full font-medium text-xs active:scale-95 transition-transform"><PlusCircle size={16} /> Yeni</button>)}
+
+          <button onClick={() => setIsFilterOpen(true)} className={`flex items-center gap-1 px-3 py-1.5 rounded-full font-medium text-xs transition-colors ${activeFilterCount > 0 ? 'bg-[#1a365d] text-white shadow-md' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}`}><Filter size={14} /> Filtrele {activeFilterCount > 0 && `(${activeFilterCount})`}</button>
+
+        </div>
+
+      </div>
+
+
+
+      {activeFilterCount > 0 && (
+
+        <div className="flex gap-2 overflow-x-auto pb-3 scrollbar-hide">
+
+          {selectedTopluluklar.map(t => <span key={t} onClick={() => toggleTopluluk(t)} className="flex items-center gap-1 whitespace-nowrap px-3 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 cursor-pointer active:scale-95">{t} <X size={10} /></span>)}
+
+          {selectedKomiteler.map(k => <span key={k} onClick={() => toggleKomite(k)} className="flex items-center gap-1 whitespace-nowrap px-3 py-1 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 cursor-pointer active:scale-95">{k} <X size={10} /></span>)}
+
+          <button onClick={() => { setSelectedTopluluklar([]); setSelectedKomiteler([]); }} className="text-[10px] font-bold text-red-500 underline whitespace-nowrap px-2">Temizle</button>
+
+        </div>
+
+      )}
+
+
+
+      <div className="space-y-4">
+
+        {filteredEvents.map(event => (
+
+          <div key={event.id} className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+
+            <div className="flex justify-between items-start mb-2">
+
+              <div className="flex gap-1"><span className={`text-[10px] font-bold px-2 py-1 rounded ${event.colorClass}`}>{event.topluluk}</span><span className="text-[10px] font-bold px-2 py-1 rounded bg-gray-100 text-gray-600">{event.komite}</span></div>
+
+              <div className="flex items-center gap-2">
+
+                <span className="text-xs text-gray-400 flex items-center gap-1"><Calendar size={12}/> {event.date}</span>
+
+                {user.role === 'admin' && (<button onClick={(e) => { e.stopPropagation(); setEventToDelete(event.id); }} className="text-gray-300 hover:text-red-500 transition-colors p-1" title="Etkinliği Sil"><Trash2 size={14} /></button>)}
+
+              </div>
+
+            </div>
+
+            <h3 className="font-bold text-gray-800 mb-1">{event.title}</h3>
+
+            <p className="text-sm text-gray-600 mb-3 line-clamp-2">{event.desc}</p>
+
+            <button onClick={() => handleRegister(event)} className={`w-full py-2 rounded-lg text-sm font-bold border transition-all active:scale-95 ${user.registeredEvents?.find(e => e.id === event.id) ? 'bg-green-50 text-green-700 border-green-200' : 'bg-gray-50 text-[#1a365d] border-gray-200 hover:bg-gray-200'}`}>
+
+              {user.registeredEvents?.find(e => e.id === event.id) ? 'Kayıtlı' : (user.role === 'alumni' ? 'Misafir Olarak Kayıt Ol' : 'Kayıt Ol')}
+
+            </button>
+
+            
+
+            {/* YENİ: Yönetici İçin Değerlendirme / Puanlama Özeti */}
+
+            {user.role === 'admin' && (
+
+              <div className="mt-3 pt-3 border-t border-dashed border-gray-200">
+
+                <div className="flex items-center justify-between bg-yellow-50 rounded-lg p-2 border border-yellow-100">
+
+                  <div className="flex items-center gap-1.5">
+
+                    <Star size={16} className="fill-yellow-400 text-yellow-500" />
+
+                    <span className="text-xs font-bold text-yellow-800">
+
+                      Genel Puan: {event.rating > 0 ? event.rating.toFixed(1) : 'N/A'}
+
+                    </span>
+
+                  </div>
+
+                  <span className="text-[10px] font-medium text-yellow-600 bg-yellow-100 px-2 py-0.5 rounded-full">
+
+                    {event.voteCount} Öğrenci Oyladı
+
+                  </span>
+
+                </div>
+
+              </div>
+
+            )}
+
+
+
+          </div>
+
+        ))}
+
+        {filteredEvents.length === 0 && (
+
+          <div className="text-center bg-white border border-dashed border-gray-300 rounded-xl py-10 flex flex-col items-center"><Filter size={32} className="text-gray-300 mb-2"/><p className="text-sm font-bold text-gray-600">Sonuç Bulunamadı</p><p className="text-xs text-gray-400 mt-1 px-4">Seçtiğiniz filtrelere uygun bir etkinlik şu an yok.</p><button onClick={() => { setSelectedTopluluklar([]); setSelectedKomiteler([]); }} className="mt-4 px-4 py-1.5 bg-[#1a365d] text-white text-xs font-bold rounded-full">Filtreleri Temizle</button></div>
+
+        )}
+
+      </div>
+
+
+
+      {isAddEventOpen && (
+
+        <div className="absolute inset-0 z-40 flex flex-col bg-black/40 animate-[fade-in_0.2s_ease-out]">
+
+          <div className="flex-1" onClick={() => setIsAddEventOpen(false)}></div>
+
+          <div className="bg-white rounded-t-3xl p-5 shadow-2xl animate-[slide-in-bottom_0.3s_ease-out] flex flex-col">
+
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">Yeni Duyuru Ekle</h3><button onClick={() => setIsAddEventOpen(false)} className="p-1 bg-gray-100 rounded-full text-gray-500"><X size={18} /></button></div>
+
+            <div className="space-y-4 mb-6">
+
+              <div className="flex gap-3">
+
+                <div className="flex-1"><label className="text-xs font-bold text-gray-600 mb-1 block">Topluluk</label><select value={newEventTopluluk} onChange={(e) => setNewEventTopluluk(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#1a365d]">{toplulukOptions.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
+
+                <div className="flex-1"><label className="text-xs font-bold text-gray-600 mb-1 block">Komite</label><select value={newEventKomite} onChange={(e) => setNewEventKomite(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#1a365d]">{komiteOptions.map(k => <option key={k} value={k}>{k}</option>)}</select></div>
+
+              </div>
+
+              <div><label className="text-xs font-bold text-gray-600 mb-1 block">Etkinlik Başlığı</label><input type="text" value={newEventTitle} onChange={(e) => setNewEventTitle(e.target.value)} placeholder="Örn: Pazarlama Zirvesi" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#1a365d]" /></div>
+
+              <div><label className="text-xs font-bold text-gray-600 mb-1 block">Detaylı Açıklama</label><textarea rows="3" value={newEventDesc} onChange={(e) => setNewEventDesc(e.target.value)} placeholder="Etkinliğin içeriği, konuklar vs." className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#1a365d] resize-none"></textarea></div>
+
+            </div>
+
+            <button onClick={handleAddSubmit} className="w-full bg-[#1a365d] text-white py-3.5 rounded-xl font-bold shadow-lg active:scale-95 transition-all">Duyuruyu Paylaş</button>
+
+          </div>
+
+        </div>
+
+      )}
+
+
+
+      {isFilterOpen && (
+
+        <div className="absolute inset-0 z-40 flex flex-col bg-black/40 animate-[fade-in_0.2s_ease-out]">
+
+          <div className="flex-1" onClick={() => setIsFilterOpen(false)}></div>
+
+          <div className="bg-white rounded-t-3xl p-5 shadow-2xl animate-[slide-in-bottom_0.3s_ease-out] flex flex-col max-h-[80%]">
+
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">Etkinlikleri Filtrele</h3><button onClick={() => setIsFilterOpen(false)} className="p-1 bg-gray-100 rounded-full text-gray-500"><X size={18} /></button></div>
+
+            <div className="overflow-y-auto flex-1 pb-4">
+
+              <div className="mb-6"><h4 className="text-xs font-bold text-gray-400 mb-3 tracking-wider">TOPLULUKLAR</h4><div className="flex flex-wrap gap-2">{toplulukOptions.map(t => <button key={t} onClick={() => toggleTopluluk(t)} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${selectedTopluluklar.includes(t) ? 'bg-[#1a365d] text-white border-[#1a365d] shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}>{t}</button>)}</div></div>
+
+              <div><h4 className="text-xs font-bold text-gray-400 mb-3 tracking-wider">KOMİTELER</h4><div className="flex flex-wrap gap-2">{komiteOptions.map(k => <button key={k} onClick={() => toggleKomite(k)} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${selectedKomiteler.includes(k) ? 'bg-orange-500 text-white border-orange-500 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}>{k}</button>)}</div></div>
+
+            </div>
+
+            <div className="pt-2"><button onClick={() => setIsFilterOpen(false)} className="w-full bg-[#1a365d] text-white py-3.5 rounded-xl font-bold shadow-lg active:scale-95 transition-all">Sonuçları Göster {activeFilterCount > 0 && `(${filteredEvents.length})`}</button></div>
+
+          </div>
+
+        </div>
+
+      )}
+
+
+
+      {eventToDelete && (
+
+        <div className="absolute inset-0 z-[60] bg-black/50 flex flex-col items-center justify-center p-6 animate-[fade-in_0.2s_ease-out]">
+
+          <div className="bg-white rounded-3xl p-6 w-full shadow-2xl animate-[slide-in-bottom_0.2s_ease-out]">
+
+            <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4 mx-auto"><Trash2 size={24} /></div>
+
+            <h3 className="text-lg font-bold text-gray-800 text-center mb-2">Etkinliği Sil</h3>
+
+            <p className="text-sm text-gray-500 text-center mb-6 px-2">Bu topluluk etkinliğini kalıcı olarak silmek istediğinize emin misiniz? İşlemi onaylıyor musunuz?</p>
+
+            <div className="flex gap-3">
+
+              <button onClick={() => setEventToDelete(null)} className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 active:scale-95 transition-all">Hayır, İptal</button>
+
+              <button onClick={() => { onDeleteEvent(eventToDelete); setEventToDelete(null); setToastMessage('Etkinlik silindi!'); setTimeout(() => setToastMessage(null), 3000); }} className="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold shadow-md hover:bg-red-600 active:scale-95 transition-all">Evet, Sil</button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
+    </div>
+
+  );
+
+}
+
+
+
+function KariyerTab({ user, jobs, onAddJob, onDeleteJob, onApplyJob }) {
+
+  const [toastMessage, setToastMessage] = useState(null); 
+
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+
+  const [isAddJobOpen, setIsAddJobOpen] = useState(false); 
+
+  const [jobToDeleteList, setJobToDeleteList] = useState(null); 
+
+  
+
+  const [selectedBolumler, setSelectedBolumler] = useState([]);
+
+  const [selectedJob, setSelectedJob] = useState(null); 
+
+  const bolumOptions = ['YBS', 'UTİ', 'İŞLETME'];
+
+
+
+  const [newJobTitle, setNewJobTitle] = useState('');
+
+  const [newJobCompany, setNewJobCompany] = useState('');
+
+  const [newJobType, setNewJobType] = useState('Staj');
+
+  const [newJobBolum, setNewJobBolum] = useState('YBS');
+
+  const [newJobDesc, setNewJobDesc] = useState('');
+
+
+
+  const filteredJobs = jobs.filter(job => selectedBolumler.length === 0 || selectedBolumler.includes(job.bolum));
+
+  const toggleBolum = (b) => setSelectedBolumler(prev => prev.includes(b) ? prev.filter(item => item !== b) : [...prev, b]);
+
+
+
+  const handleApply = () => {
+
+    if(selectedJob) {
+
+      onApplyJob(selectedJob);
+
+      setToastMessage('Başvurunuz başarıyla iletildi!');
+
+      setTimeout(() => setToastMessage(null), 3000);
+
+    }
+
+  };
+
+
+
+  const handleAddSubmit = () => {
+
+    if(!newJobTitle.trim() || !newJobCompany.trim() || !newJobDesc.trim()) return;
+
+
+
+    let iconColor = 'text-blue-600 bg-blue-100'; 
+
+    if(newJobBolum === 'YBS') iconColor = 'text-orange-600 bg-orange-100';
+
+    if(newJobBolum === 'UTİ') iconColor = 'text-green-600 bg-green-100';
+
+
+
+    const newJob = { id: Date.now(), title: newJobTitle, company: newJobCompany, location: 'İnegöl / Bursa', type: newJobType, bolum: newJobBolum, iconColor: iconColor, desc: newJobDesc, requirements: ['Bu ilan sistem üzerinden yeni eklenmiştir.'] };
+
+
+
+    onAddJob(newJob);
+
+    setIsAddJobOpen(false); setNewJobTitle(''); setNewJobCompany(''); setNewJobDesc('');
+
+    setToastMessage('Yeni ilan yayınlandı!');
+
+    setTimeout(() => setToastMessage(null), 3000);
+
+  };
+
+
+
+  if (selectedJob) {
+
+    const isApplied = user.appliedJobs?.some(j => j.id === selectedJob.id);
+
+    return (
+
+      <div className="p-4 relative min-h-full flex flex-col animate-[fade-in_0.2s_ease-out]">
+
+        {toastMessage && (<div className="absolute top-4 left-0 w-full flex justify-center z-50 animate-bounce"><div className="bg-green-500 text-white px-6 py-2 rounded-full shadow-lg text-sm font-bold flex items-center gap-2">✅ {toastMessage}</div></div>)}
+
+        <button onClick={() => { setSelectedJob(null); setToastMessage(null); }} className="flex items-center gap-1 text-gray-500 hover:text-gray-800 font-medium text-sm mb-4 active:scale-95 transition-transform w-fit"><ChevronLeft size={18} /> Geri Dön</button>
+
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex-1 flex flex-col">
+
+          <div className="flex flex-col items-center text-center border-b border-gray-100 pb-5 mb-5">
+
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-3 ${selectedJob.iconColor}`}><Briefcase size={32} /></div>
+
+            <h2 className="text-xl font-bold text-gray-800">{selectedJob.title}</h2>
+
+            <p className="text-sm font-medium text-gray-500">{selectedJob.company}</p>
+
+            <div className="flex gap-2 mt-3"><span className="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-xs font-bold">{selectedJob.location}</span><span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold">{selectedJob.type}</span><span className="bg-orange-50 text-orange-700 px-3 py-1 rounded-full text-xs font-bold">{selectedJob.bolum}</span></div>
+
+          </div>
+
+          <div className="flex-1 overflow-y-auto pr-2">
+
+            <h3 className="text-sm font-bold text-gray-800 mb-2">İş Tanımı</h3>
+
+            <p className="text-sm text-gray-600 mb-6 leading-relaxed">{selectedJob.desc}</p>
+
+            <h3 className="text-sm font-bold text-gray-800 mb-3">Aranan Nitelikler</h3>
+
+            <ul className="space-y-2">{selectedJob.requirements.map((req, idx) => <li key={idx} className="flex items-start gap-2 text-sm text-gray-600"><div className="w-1.5 h-1.5 rounded-full bg-[#1a365d] mt-1.5 shrink-0"></div><span>{req}</span></li>)}</ul>
+
+          </div>
+
+          <div className="pt-4 mt-auto">
+
+            <button onClick={() => !isApplied && handleApply()} className={`w-full py-3.5 rounded-xl font-bold shadow-lg transition-all ${isApplied ? 'bg-green-500 text-white cursor-default' : 'bg-[#1a365d] text-white active:scale-95'}`}>{isApplied ? 'Başvuru Yapıldı ✅' : 'Bu İlana Başvur'}</button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    );
+
+  }
+
+
+
+  return (
+
+    <div className="p-4 relative min-h-full">
+
+      <div className="flex justify-between items-center mb-4">
+
+        <h2 className="text-xl font-bold text-gray-800">Staj & İş İmkanları</h2>
+
+        <div className="flex gap-2">
+
+          {user.role === 'admin' && (<button onClick={() => setIsAddJobOpen(true)} className="flex items-center gap-1 text-[#1a365d] bg-blue-100 px-3 py-1.5 rounded-full font-medium text-xs active:scale-95 transition-transform"><PlusCircle size={16} /> İlan Ekle</button>)}
+
+          <button onClick={() => setIsFilterOpen(true)} className={`flex items-center gap-1 px-3 py-1.5 rounded-full font-medium text-xs transition-colors ${selectedBolumler.length > 0 ? 'bg-[#1a365d] text-white shadow-md' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}`}><Filter size={14} /> Filtrele {selectedBolumler.length > 0 && `(${selectedBolumler.length})`}</button>
+
+        </div>
+
+      </div>
+
+
+
+      {selectedBolumler.length > 0 && (
+
+        <div className="flex gap-2 overflow-x-auto pb-3 scrollbar-hide">
+
+          {selectedBolumler.map(b => <span key={b} onClick={() => toggleBolum(b)} className="flex items-center gap-1 whitespace-nowrap px-3 py-1 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 cursor-pointer active:scale-95">{b} <X size={10} /></span>)}
+
+          <button onClick={() => setSelectedBolumler([])} className="text-[10px] font-bold text-red-500 underline whitespace-nowrap px-2">Temizle</button>
+
+        </div>
+
+      )}
+
+
+
+      <div className="space-y-3">
+
+        {filteredJobs.map(job => (
+
+          <div key={job.id} onClick={() => setSelectedJob(job)} className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center gap-3 active:bg-gray-50 hover:bg-gray-50 cursor-pointer transition-colors relative">
+
+            <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${job.iconColor}`}><Briefcase size={24} /></div>
+
+            <div className="flex-1">
+
+              <div className="flex justify-between items-start mb-1">
+
+                <h3 className="font-bold text-gray-800 text-sm line-clamp-1 pr-2">{job.title}</h3>
+
+                <div className="flex items-center gap-2">
+
+                  <span className="text-[9px] font-bold bg-gray-100 text-gray-600 px-2 py-0.5 rounded shrink-0">{job.bolum}</span>
+
+                  {user.role === 'admin' && (<button onClick={(e) => { e.stopPropagation(); setJobToDeleteList(job.id); }} className="text-gray-300 hover:text-red-500 transition-colors p-1 z-10" title="İlanı Sil"><Trash2 size={14} /></button>)}
+
+                </div>
+
+              </div>
+
+              <p className="text-xs text-gray-500">{job.company} • {job.type}</p>
+
+            </div>
+
+            <ChevronRight size={20} className="text-gray-400 shrink-0" />
+
+          </div>
+
+        ))}
+
+        {filteredJobs.length === 0 && (
+
+          <div className="text-center bg-white border border-dashed border-gray-300 rounded-xl py-10 flex flex-col items-center"><Briefcase size={32} className="text-gray-300 mb-2"/><p className="text-sm font-bold text-gray-600">İlan Bulunamadı</p><p className="text-xs text-gray-400 mt-1 px-4">Seçtiğiniz bölüme ait şu an aktif bir ilan yok.</p><button onClick={() => setSelectedBolumler([])} className="mt-4 px-4 py-1.5 bg-[#1a365d] text-white text-xs font-bold rounded-full">Filtreleri Temizle</button></div>
+
+        )}
+
+      </div>
+
+
+
+      {isAddJobOpen && (
+
+        <div className="absolute inset-0 z-40 flex flex-col bg-black/40 animate-[fade-in_0.2s_ease-out]">
+
+          <div className="flex-1" onClick={() => setIsAddJobOpen(false)}></div>
+
+          <div className="bg-white rounded-t-3xl p-5 shadow-2xl animate-[slide-in-bottom_0.3s_ease-out] flex flex-col">
+
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">Yeni İlan Ekle</h3><button onClick={() => setIsAddJobOpen(false)} className="p-1 bg-gray-100 rounded-full text-gray-500"><X size={18} /></button></div>
+
+            <div className="space-y-4 mb-6">
+
+              <div><label className="text-xs font-bold text-gray-600 mb-1 block">İlan Başlığı</label><input type="text" value={newJobTitle} onChange={(e) => setNewJobTitle(e.target.value)} placeholder="Örn: Pazarlama Uzmanı" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#1a365d]" /></div>
+
+              <div><label className="text-xs font-bold text-gray-600 mb-1 block">Firma Adı</label><input type="text" value={newJobCompany} onChange={(e) => setNewJobCompany(e.target.value)} placeholder="Firma ismi" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#1a365d]" /></div>
+
+              <div className="flex gap-3">
+
+                <div className="flex-1"><label className="text-xs font-bold text-gray-600 mb-1 block">Tür</label><select value={newJobType} onChange={(e) => setNewJobType(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#1a365d]"><option value="Staj">Staj</option><option value="İş">İş</option></select></div>
+
+                <div className="flex-1"><label className="text-xs font-bold text-gray-600 mb-1 block">Hedef Bölüm</label><select value={newJobBolum} onChange={(e) => setNewJobBolum(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#1a365d]">{bolumOptions.map(b => <option key={b} value={b}>{b}</option>)}</select></div>
+
+              </div>
+
+              <div><label className="text-xs font-bold text-gray-600 mb-1 block">Detaylı Açıklama</label><textarea rows="3" value={newJobDesc} onChange={(e) => setNewJobDesc(e.target.value)} placeholder="Aranan şartlar, iş tanımı vb." className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#1a365d] resize-none"></textarea></div>
+
+            </div>
+
+            <button onClick={handleAddSubmit} className="w-full bg-[#1a365d] text-white py-3.5 rounded-xl font-bold shadow-lg active:scale-95 transition-all">İlanı Yayınla</button>
+
+          </div>
+
+        </div>
+
+      )}
+
+
+
+      {isFilterOpen && (
+
+        <div className="absolute inset-0 z-40 flex flex-col bg-black/40 animate-[fade-in_0.2s_ease-out]">
+
+          <div className="flex-1" onClick={() => setIsFilterOpen(false)}></div>
+
+          <div className="bg-white rounded-t-3xl p-5 shadow-2xl animate-[slide-in-bottom_0.3s_ease-out] flex flex-col">
+
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">İlanları Filtrele</h3><button onClick={() => setIsFilterOpen(false)} className="p-1 bg-gray-100 rounded-full text-gray-500"><X size={18} /></button></div>
+
+            <div className="mb-6"><h4 className="text-xs font-bold text-gray-400 mb-3 tracking-wider">İLGİLİ BÖLÜM</h4><div className="flex flex-wrap gap-2">{bolumOptions.map(b => <button key={b} onClick={() => toggleBolum(b)} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${selectedBolumler.includes(b) ? 'bg-[#1a365d] text-white border-[#1a365d] shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}>{b}</button>)}</div></div>
+
+            <div className="pt-2 mt-auto"><button onClick={() => setIsFilterOpen(false)} className="w-full bg-[#1a365d] text-white py-3.5 rounded-xl font-bold shadow-lg active:scale-95 transition-all">Sonuçları Göster {selectedBolumler.length > 0 && `(${filteredJobs.length})`}</button></div>
+
+          </div>
+
+        </div>
+
+      )}
+
+
+
+      {jobToDeleteList && (
+
+        <div className="absolute inset-0 z-[60] bg-black/50 flex flex-col items-center justify-center p-6 animate-[fade-in_0.2s_ease-out]">
+
+          <div className="bg-white rounded-3xl p-6 w-full shadow-2xl animate-[slide-in-bottom_0.2s_ease-out]">
+
+            <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4 mx-auto"><Trash2 size={24} /></div>
+
+            <h3 className="text-lg font-bold text-gray-800 text-center mb-2">İlanı Sil</h3>
+
+            <p className="text-sm text-gray-500 text-center mb-6 px-2">Bu iş/staj ilanını kalıcı olarak silmek istediğinize emin misiniz? İşlemi onaylıyor musunuz?</p>
+
+            <div className="flex gap-3">
+
+              <button onClick={() => setJobToDeleteList(null)} className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 active:scale-95 transition-all">Hayır, İptal</button>
+
+              <button onClick={() => { onDeleteJob(jobToDeleteList); setJobToDeleteList(null); setToastMessage('İlan başarıyla silindi!'); setTimeout(() => setToastMessage(null), 3000); }} className="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold shadow-md hover:bg-red-600 active:scale-95 transition-all">Evet, Sil</button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
+    </div>
+
+  );
+
+}
+
+
+
+function AkademiTab({ user, notes, setNotes }) {
+
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  const [selectedCourse, setSelectedCourse] = useState(null); 
+
+  const [viewingNote, setViewingNote] = useState(null); 
+
+  const [uploadStatus, setUploadStatus] = useState('idle'); 
+
+  const [selectedFileName, setSelectedFileName] = useState('');
+
+  const [selectedFileData, setSelectedFileData] = useState(null); 
+
+  const [selectedLesson, setSelectedLesson] = useState('Pazarlama İlkeleri');
+
+  const [toastMessage, setToastMessage] = useState(null);
+
+  const fileInputRef = useRef(null);
+
+
+
+  const lessonOptions = ['Pazarlama İlkeleri', 'Makro İktisat', 'Veri Tabanı Yön.', 'Finansal Muhasebe', 'Algoritma ve Prog.', 'İnsan Kaynakları', 'Girişimcilik', 'Ticaret Hukuku'];
+
+
+
+  const courseGroups = notes.reduce((acc, note) => {
+
+    if (!acc[note.title]) acc[note.title] = [];
+
+    acc[note.title].push(note);
+
+    return acc;
+
+  }, {});
+
+
+
+  const filteredCourseNames = Object.keys(courseGroups).filter(courseName => courseName.toLowerCase().includes(searchQuery.toLowerCase()));
+
+
+
+  const handleAddNote = () => {
+
+    if(uploadStatus !== 'verified') { alert("Lütfen önce bir dosya yükleyin."); return; }
+
+    const formattedAuthor = `@${user.name.toLowerCase().trim().replace(/\s+/g, '.')}`;
+
+    const newNote = { 
+
+      id: Date.now(), 
+
+      title: selectedLesson, 
+
+      type: selectedFileName.endsWith('.pdf') ? 'Ders Notu - PDF' : 'Ders Notu - Görsel', 
+
+      author: formattedAuthor, 
+
+      iconColor: 'bg-green-100 text-green-600', 
+
+      fileName: selectedFileName,
+
+      fileData: selectedFileData 
+
+    };
+
+    setNotes([newNote, ...notes]);
+
+    setIsAddModalOpen(false); setUploadStatus('idle'); setSelectedFileName(''); setSelectedFileData(null);
+
+    setToastMessage('Ders notunuz başarıyla paylaşıldı!');
+
+    setTimeout(() => setToastMessage(null), 3000);
+
+  };
+
+
+
+  const handleDownloadNote = (note) => {
+
+    if (note.fileData) {
+
+      const link = document.createElement('a');
+
+      link.href = note.fileData;
+
+      link.download = note.fileName || 'kampusag_not';
+
+      document.body.appendChild(link);
+
+      link.click();
+
+      document.body.removeChild(link);
+
+    } else {
+
+      const blob = new Blob(["Bu bir demo dokümanıdır. Kendi yüklediğiniz notları gerçek formatta indirebilirsiniz."], { type: "text/plain" });
+
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+
+      link.href = url;
+
+      link.download = "kampusag_demo_not.txt";
+
+      link.click();
+
+      URL.revokeObjectURL(url);
+
+    }
+
+  };
+
+
+
+  if (selectedCourse) {
+
+    const courseNotes = courseGroups[selectedCourse] || [];
+
+    return (
+
+      <div className="p-4 relative min-h-full flex flex-col animate-[fade-in_0.2s_ease-out]">
+
+        <button onClick={() => setSelectedCourse(null)} className="flex items-center gap-1 text-gray-500 hover:text-gray-800 font-medium text-sm mb-4 active:scale-95 transition-transform w-fit"><ChevronLeft size={18} /> Geri Dön</button>
+
+        <div className="flex items-center gap-3 mb-6"><div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center"><Folder size={24} /></div><div><h2 className="text-xl font-bold text-gray-800">{selectedCourse}</h2><p className="text-xs text-gray-500">{courseNotes.length} adet not paylaşıldı</p></div></div>
+
+        <div className="space-y-3">
+
+          {courseNotes.map(note => (
+
+            <div key={note.id} className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between gap-3 hover:bg-gray-50 transition-colors">
+
+              <div className="flex items-center gap-3 flex-1">
+
+                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${note.iconColor}`}><FileText size={20} /></div>
+
+                <div><h3 className="font-bold text-gray-800 text-sm line-clamp-1">{note.type}</h3><span className="text-[10px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded mt-1 inline-block">{note.author} yükledi</span></div>
+
+              </div>
+
+              <button onClick={() => setViewingNote(note)} className="w-10 h-10 bg-blue-50 text-[#1a365d] rounded-full flex items-center justify-center hover:bg-blue-100 transition-colors shrink-0" title="Notu Aç"><Eye size={18} /></button>
+
+            </div>
+
+          ))}
+
+        </div>
+
+        {viewingNote && (
+
+          <div className="fixed inset-0 z-[60] bg-gray-900 flex flex-col animate-[fade-in_0.2s_ease-out]">
+
+            <div className="bg-gray-800 text-white p-4 pt-10 flex justify-between items-center shadow-md">
+
+              <div className="flex-1 pr-4"><h3 className="font-bold text-sm truncate">{viewingNote.type}</h3><p className="text-[10px] text-gray-400">{viewingNote.title} • {viewingNote.author}</p></div>
+
+              <div className="flex gap-3">
+
+                <button onClick={() => handleDownloadNote(viewingNote)} className="p-2 bg-gray-700 rounded-full text-gray-300 hover:text-white transition-colors"><Download size={18} /></button>
+
+                <button onClick={() => setViewingNote(null)} className="p-2 bg-gray-700 rounded-full text-gray-300 hover:text-white transition-colors"><X size={18} /></button>
+
+              </div>
+
+            </div>
+
+            <div className="flex-1 bg-gray-900 p-4 flex flex-col items-center justify-center overflow-y-auto">
+
+              <div className="w-full max-w-md h-[90%] bg-white rounded-xl shadow-2xl flex flex-col items-center justify-center border border-gray-700 overflow-hidden">
+
+                {viewingNote.fileData ? (
+
+                  viewingNote.fileData.startsWith('data:image') ? (
+
+                    <img src={viewingNote.fileData} alt={viewingNote.fileName} className="w-full h-full object-contain bg-gray-100" />
+
+                  ) : (
+
+                    <iframe src={viewingNote.fileData} className="w-full h-full border-0 bg-white" title="PDF Viewer" />
+
+                  )
+
+                ) : (
+
+                  <div className="flex flex-col items-center justify-center h-full w-full p-6">
+
+                    <FileText size={64} className="text-gray-300 mb-4" />
+
+                    <p className="text-gray-500 font-bold">Demo Doküman</p>
+
+                    <p className="text-xs text-gray-400 mt-2 text-center">
+
+                      (Bu bir prototip verisidir. "Yeni Not Ekle" kısmından yüklediğiniz gerçek PDF veya resimler burada görüntülenebilir ve indirilebilir.)
+
+                    </p>
+
+                    <div className="mt-8 space-y-3 w-2/3 opacity-30">
+
+                      <div className="h-2 bg-gray-300 rounded w-full"></div>
+
+                      <div className="h-2 bg-gray-300 rounded w-5/6"></div>
+
+                      <div className="h-2 bg-gray-300 rounded w-full"></div>
+
+                      <div className="h-2 bg-gray-300 rounded w-4/6"></div>
+
+                    </div>
+
+                  </div>
+
+                )}
+
+              </div>
+
+            </div>
+
+          </div>
+
+        )}
+
+      </div>
+
+    );
+
+  }
+
+
+
+  return (
+
+    <div className="p-4 relative min-h-full">
+
+      {toastMessage && (<div className="absolute top-0 left-0 w-full flex justify-center z-50 animate-bounce"><div className="bg-green-500 text-white px-6 py-2 rounded-full shadow-lg text-sm font-bold flex items-center gap-2">✅ {toastMessage}</div></div>)}
+
+      <div className="flex justify-between items-center mb-4"><h2 className="text-xl font-bold text-gray-800">Ders Notları</h2><button onClick={() => setIsAddModalOpen(true)} className="flex items-center gap-1 text-[#1a365d] bg-blue-100 px-3 py-1.5 rounded-full font-medium text-xs active:scale-95 transition-transform"><PlusCircle size={16} /> Yeni Not Ekle</button></div>
+
+      <div className="relative mb-5">
+
+        <Search className="absolute left-3 top-2.5 text-gray-400" size={18} />
+
+        <input type="text" placeholder="Ders ara (Örn: Makro İktisat)" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-white border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-[#1a365d] shadow-sm transition-colors" />
+
+        {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"><X size={18}/></button>}
+
+      </div>
+
+      {filteredCourseNames.length > 0 ? (
+
+        <div className="grid grid-cols-2 gap-3">
+
+          {filteredCourseNames.map(courseName => (
+
+            <div key={courseName} onClick={() => setSelectedCourse(courseName)} className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col items-center text-center active:bg-gray-50 cursor-pointer transition-transform hover:-translate-y-1">
+
+              <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mb-3"><Folder size={28} /></div>
+
+              <h3 className="font-bold text-gray-800 text-sm line-clamp-2 leading-tight">{courseName}</h3>
+
+              <span className="text-[10px] mt-2 bg-gray-100 px-3 py-1 rounded-full text-gray-600 font-bold">{courseGroups[courseName].length} Not</span>
+
+            </div>
+
+          ))}
+
+        </div>
+
+      ) : (
+
+        <div className="text-center bg-white border border-dashed border-gray-300 rounded-xl py-10 flex flex-col items-center mt-4">
+
+          <Folder size={32} className="text-gray-300 mb-2"/><p className="text-sm font-bold text-gray-600">Ders Bulunamadı</p><p className="text-xs text-gray-400 mt-1 px-4">Aradığınız derse ait henüz bir not yüklenmemiş.</p>
+
+        </div>
+
+      )}
+
+      {isAddModalOpen && (
+
+        <div className="absolute inset-0 z-40 flex flex-col bg-black/40 animate-[fade-in_0.2s_ease-out]">
+
+          <div className="flex-1" onClick={() => setIsAddModalOpen(false)}></div>
+
+          <div className="bg-white rounded-t-3xl p-5 shadow-2xl animate-[slide-in-bottom_0.3s_ease-out] flex flex-col">
+
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">Ders Notu Paylaş</h3><button onClick={() => setIsAddModalOpen(false)} className="p-1 bg-gray-100 rounded-full text-gray-500 hover:bg-gray-200"><X size={18} /></button></div>
+
+            <div className="space-y-4 mb-6">
+
+              <div><label className="text-sm text-gray-600 mb-1 block font-bold">Ders Seçin</label><select value={selectedLesson} onChange={(e) => setSelectedLesson(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-[#1a365d] text-gray-700 font-medium">{lessonOptions.map(lesson => <option key={lesson} value={lesson}>{lesson}</option>)}</select></div>
+
+              <div>
+
+                <label className="text-sm text-gray-600 mb-1 block font-bold">Not Dosyası (PDF veya Görsel)</label>
+
+                <input type="file" ref={fileInputRef} className="hidden" accept=".pdf,image/*" onChange={(e) => { 
+
+                  const file = e.target.files[0]; 
+
+                  if (file) { 
+
+                    setSelectedFileName(file.name); 
+
+                    setUploadStatus('scanning'); 
+
+                    const reader = new FileReader();
+
+                    reader.onload = (event) => {
+
+                      setSelectedFileData(event.target.result);
+
+                      setTimeout(() => setUploadStatus('verified'), 1500); 
+
+                    };
+
+                    reader.readAsDataURL(file);
+
+                  } 
+
+                }} />
+
+                <div onClick={() => uploadStatus === 'idle' && fileInputRef.current?.click()} className={`border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center transition-all ${uploadStatus === 'idle' ? 'border-gray-300 text-gray-500 bg-gray-50 cursor-pointer hover:bg-gray-100' : uploadStatus === 'scanning' ? 'border-blue-300 text-blue-500 bg-blue-50' : 'border-green-300 text-green-600 bg-green-50'}`}>
+
+                  {uploadStatus === 'idle' && (<><FileText size={28} className="mb-2 text-gray-400" /><span className="text-sm font-bold text-gray-700">Dosya Seçmek İçin Dokunun</span></>)}
+
+                  {uploadStatus === 'scanning' && (<><Loader size={28} className="mb-2 animate-spin" /><span className="text-sm font-bold">Dosya Yükleniyor...</span></>)}
+
+                  {uploadStatus === 'verified' && (<><CheckCircle size={28} className="mb-2" /><span className="text-sm font-bold">Belge Yüklendi!</span></>)}
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <div className="pt-2 mt-auto"><button onClick={handleAddNote} className={`w-full py-3.5 rounded-xl font-bold shadow-lg transition-all ${uploadStatus === 'verified' ? 'bg-[#1a365d] text-white active:scale-95' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}>Notu Paylaş</button></div>
+
+          </div>
+
+        </div>
+
+      )}
+
+    </div>
+
+  );
+
+}
+
+
+
+function MezunTalkTab({ user, posts, questions, onLikePost, onAddComment, onDeleteComment, onAskQuestion, onDeleteQuestion, onAddPost, onAddAnswer }) {
+
+  const [subTab, setSubTab] = useState('deneyimler'); 
+
+  const [expandedComments, setExpandedComments] = useState({}); 
+
+  const [commentInput, setCommentInput] = useState({}); 
+
+  const [answerInput, setAnswerInput] = useState({}); 
+
+  
+
+  const [isAskModalOpen, setIsAskModalOpen] = useState(false);
+
+  const [questionCategory, setQuestionCategory] = useState('İnsan Kaynakları');
+
+  const [questionText, setQuestionText] = useState('');
+
+  
+
+  const [newPostText, setNewPostText] = useState(''); 
+
+  
+
+  const [deleteTarget, setDeleteTarget] = useState(null); 
+
+
+
+  const categoryOptions = ['İnsan Kaynakları', 'Satış & Pazarlama', 'Finans & Muhasebe', 'Üretim/Ar-Ge', 'Bilişim & Yazılım'];
+
+
+
+  const censorName = (name) => {
+
+    if (!name) return "";
+
+    return name.split(" ").map(word => {
+
+      if (word.length <= 1) return word;
+
+      return word[0] + "*".repeat(word.length - 1);
+
+    }).join(" ");
+
+  };
+
+
+
+  const handlePostComment = (postId) => {
+
+    if(commentInput[postId]?.trim()) {
+
+      onAddComment(postId, commentInput[postId]);
+
+      setCommentInput({ ...commentInput, [postId]: '' }); 
+
+    }
+
+  };
+
+
+
+  const handleSubmitQuestion = () => {
+
+    if(questionText.trim()) {
+
+      onAskQuestion(questionCategory, questionText);
+
+      setIsAskModalOpen(false);
+
+      setQuestionText('');
+
+    }
+
+  };
+
+
+
+  return (
+
+    <div className="flex flex-col h-full relative">
+
+      <div className="bg-white px-4 pt-4 pb-2 shadow-sm z-10 sticky top-0">
+
+        <div className="flex bg-gray-100 p-1 rounded-lg">
+
+          <button className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all ${subTab === 'deneyimler' ? 'bg-white shadow text-[#1a365d]' : 'text-gray-500'}`} onClick={() => setSubTab('deneyimler')}>Mezun Deneyimleri</button>
+
+          <button className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all ${subTab === 'sorucevap' ? 'bg-white shadow text-[#1a365d]' : 'text-gray-500'}`} onClick={() => setSubTab('sorucevap')}>Soru & Cevap</button>
+
+        </div>
+
+      </div>
+
+
+
+      <div className="p-4 flex-1 overflow-y-auto">
+
+        {subTab === 'deneyimler' && (
+
+          <div className="space-y-4 pb-4">
+
+            
+
+            {user.role === 'alumni' && (
+
+              <div className="bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex items-center gap-3">
+
+                <div className="w-10 h-10 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center font-bold text-sm">{getInitials(user.name)}</div>
+
+                <input type="text" value={newPostText} onChange={(e) => setNewPostText(e.target.value)} placeholder="Deneyimini paylaş..." className="flex-1 bg-gray-50 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-[#1a365d]" />
+
+                <button onClick={() => { if(newPostText.trim()){ onAddPost(newPostText); setNewPostText(''); } }} className="text-[#1a365d] font-bold text-sm pr-2 active:scale-95 transition-transform">Gönder</button>
+
+              </div>
+
+            )}
+
+
+
+            {posts.map(post => {
+
+              const isLiked = post.likedBy.includes(user.name);
+
+              const commentsOpen = expandedComments[post.id];
+
+
+
+              return (
+
+                <div key={post.id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+
+                  <div className="p-4 pb-2">
+
+                    <div className="flex items-center gap-3 mb-3">
+
+                      <div className="w-10 h-10 bg-[#1a365d] rounded-full flex items-center justify-center text-white font-bold text-sm">{getInitials(post.authorName)}</div>
+
+                      <div><h4 className="font-bold text-sm text-gray-800">{post.authorName}</h4><p className="text-xs text-gray-500">{post.authorRole}</p></div>
+
+                    </div>
+
+                    <p className="text-sm text-gray-700 leading-relaxed mb-3">{post.content}</p>
+
+                  </div>
+
+                  
+
+                  <div className="border-t border-gray-50 px-4 py-2.5 flex gap-5 text-gray-500">
+
+                    <button onClick={() => onLikePost(post.id)} className={`flex items-center gap-1.5 text-xs font-bold transition-colors active:scale-95 ${isLiked ? 'text-blue-600' : 'hover:text-blue-600'}`}>
+
+                      <ThumbsUp size={16} className={isLiked ? 'fill-blue-600' : ''} /> {post.likes} Beğeni
+
+                    </button>
+
+                    <button onClick={() => setExpandedComments(prev => ({...prev, [post.id]: !prev[post.id]}))} className="flex items-center gap-1.5 text-xs font-bold transition-colors hover:text-blue-600 active:scale-95">
+
+                      <MessageSquare size={16} /> {post.comments.length} Yorum
+
+                    </button>
+
+                  </div>
+
+
+
+                  {commentsOpen && (
+
+                    <div className="bg-gray-50 p-4 border-t border-gray-100">
+
+                      <div className="space-y-3 mb-3">
+
+                        {post.comments.length === 0 && <p className="text-xs text-gray-400 italic text-center">Henüz yorum yapılmamış.</p>}
+
+                        {post.comments.map(comment => (
+
+                          <div key={comment.id} className="flex gap-2">
+
+                            <div className="w-6 h-6 bg-gray-300 rounded-full flex items-center justify-center text-white font-bold text-[10px] shrink-0 mt-1">{getInitials(comment.authorName)}</div>
+
+                            <div className="flex-1 bg-white p-2.5 rounded-xl rounded-tl-none shadow-sm border border-gray-100 relative">
+
+                              <h5 className="text-[10px] font-bold text-gray-800">{comment.authorName}</h5><p className="text-xs text-gray-600 mt-0.5">{comment.text}</p>
+
+                              {comment.authorName === user.name && (<button onClick={() => setDeleteTarget({ type: 'comment', postId: post.id, commentId: comment.id })} className="absolute top-2 right-2 text-gray-300 hover:text-red-500 transition-colors"><Trash2 size={14} /></button>)}
+
+                            </div>
+
+                          </div>
+
+                        ))}
+
+                      </div>
+
+
+
+                      <div className="flex items-center gap-2 mt-2">
+
+                         <div className="w-8 h-8 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center font-bold text-xs shrink-0">{getInitials(user.name)}</div>
+
+                        <input type="text" placeholder="Yorumunuzu yazın..." value={commentInput[post.id] || ''} onChange={(e) => setCommentInput({ ...commentInput, [post.id]: e.target.value })} className="flex-1 bg-white border border-gray-200 rounded-full px-3 py-1.5 text-xs focus:outline-none focus:border-[#1a365d]" />
+
+                        <button onClick={() => handlePostComment(post.id)} className="w-8 h-8 bg-[#1a365d] text-white rounded-full flex items-center justify-center shrink-0 active:scale-95"><Send size={14} className="-ml-0.5" /></button>
+
+                      </div>
+
+                    </div>
+
+                  )}
+
+                </div>
+
+              );
+
+            })}
+
+          </div>
+
+        )}
+
+
+
+        {subTab === 'sorucevap' && (
+
+          <div className="space-y-4 pb-4">
+
+            {(user.role === 'student' || user.role === 'admin') && (<button onClick={() => setIsAskModalOpen(true)} className="w-full bg-[#1a365d] text-white py-3 rounded-xl font-bold shadow-md flex items-center justify-center gap-2 active:scale-95 transition-all"><MessageCircle size={18} /> Yeni Soru Sor</button>)}
+
+
+
+            {questions.map(q => (
+
+              <div key={q.id} className="bg-blue-50 p-4 rounded-xl border border-blue-100 relative">
+
+                {q.authorName === user.name && (<button onClick={() => setDeleteTarget({ type: 'question', id: q.id })} className="absolute top-3 right-3 p-1.5 text-gray-400 bg-white hover:text-red-500 rounded-lg shadow-sm transition-colors active:scale-90" title="Sorunu Sil"><Trash2 size={16} /></button>)}
+
+
+
+                <div className="mb-4 pr-6">
+
+                  <div className="flex items-center flex-wrap gap-2 mb-2"><span className="text-xs font-bold text-gray-500 bg-gray-200 px-2 py-0.5 rounded-full tracking-widest">@{censorName(q.authorName)}</span><span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">{q.category}</span></div>
+
+                  <p className="text-sm font-medium text-gray-800 leading-relaxed">{q.content}</p>
+
+                </div>
+
+
+
+                <div className="space-y-2">
+
+                  {q.answers.length === 0 && <p className="text-xs text-gray-500 italic ml-2">Henüz cevap verilmemiş.</p>}
+
+                  {q.answers.map(ans => (
+
+                    <div key={ans.id} className="bg-white p-3 rounded-lg border border-gray-100 ml-4 relative">
+
+                      <div className="absolute -left-2 top-3 w-4 h-4 bg-white border-l border-t border-gray-100 transform -rotate-45"></div>
+
+                      <div className="flex items-center gap-2 mb-1.5"><span className="w-5 h-5 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-[10px] font-bold">{getInitials(ans.authorName)}</span><span className="text-xs font-bold text-gray-800">{ans.authorName} <span className="text-[9px] font-normal text-gray-500">({ans.authorRole})</span></span></div>
+
+                      <p className="text-xs text-gray-600 leading-relaxed">{ans.content}</p>
+
+                    </div>
+
+                  ))}
+
+                </div>
+
+
+
+                {user.role === 'alumni' && (
+
+                  <div className="flex items-center gap-2 mt-4 pt-3 border-t border-blue-200/50">
+
+                    <div className="w-6 h-6 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center font-bold text-[10px] shrink-0">{getInitials(user.name)}</div>
+
+                    <input type="text" placeholder="Cevabınızı yazın..." value={answerInput[q.id] || ''} onChange={(e) => setAnswerInput({ ...answerInput, [q.id]: e.target.value })} className="flex-1 bg-white border border-blue-200 rounded-full px-3 py-1.5 text-xs focus:outline-none focus:border-[#1a365d] shadow-sm" />
+
+                    <button onClick={() => { if(answerInput[q.id]?.trim()){ onAddAnswer(q.id, answerInput[q.id]); setAnswerInput({...answerInput, [q.id]: ''}); } }} className="w-7 h-7 bg-[#1a365d] text-white rounded-full flex items-center justify-center shrink-0 active:scale-95 shadow-sm"><Send size={12} className="-ml-0.5" /></button>
+
+                  </div>
+
+                )}
+
+              </div>
+
+            ))}
+
+          </div>
+
+        )}
+
+      </div>
+
+
+
+      {isAskModalOpen && (
+
+        <div className="absolute inset-0 z-40 flex flex-col bg-black/50 animate-[fade-in_0.2s_ease-out]">
+
+          <div className="flex-1" onClick={() => setIsAskModalOpen(false)}></div>
+
+          <div className="bg-white rounded-t-3xl p-5 shadow-2xl animate-[slide-in-bottom_0.3s_ease-out] flex flex-col">
+
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">Mezunlara Soru Sor</h3><button onClick={() => setIsAskModalOpen(false)} className="p-1 bg-gray-100 rounded-full text-gray-500 hover:bg-gray-200"><X size={18} /></button></div>
+
+            <div className="space-y-4 mb-4">
+
+              <div><label className="text-sm text-gray-600 mb-1 block font-bold">İlgili Alan Seçiniz</label><select value={questionCategory} onChange={(e) => setQuestionCategory(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-[#1a365d] text-sm text-gray-700 font-medium">{categoryOptions.map(cat => <option key={cat} value={cat}>{cat}</option>)}</select></div>
+
+              <div><label className="text-sm text-gray-600 mb-1 block font-bold">Sorunuz (İsminiz gizlenecektir)</label><textarea rows="4" placeholder="Aklınıza takılan soruyu detaylıca yazın..." value={questionText} onChange={(e) => setQuestionText(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:border-[#1a365d] resize-none"></textarea></div>
+
+            </div>
+
+            <button onClick={handleSubmitQuestion} className={`w-full py-3.5 rounded-xl font-bold shadow-lg transition-all ${questionText.trim().length > 0 ? 'bg-[#1a365d] text-white active:scale-95' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}>Soruyu Gönder</button>
+
+          </div>
+
+        </div>
+
+      )}
+
+
+
+      {deleteTarget && (
+
+        <div className="absolute inset-0 z-[60] bg-black/50 flex flex-col items-center justify-center p-6 animate-[fade-in_0.2s_ease-out]">
+
+          <div className="bg-white rounded-3xl p-6 w-full shadow-2xl animate-[slide-in-bottom_0.2s_ease-out]">
+
+            <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4 mx-auto"><Trash2 size={24} /></div>
+
+            <h3 className="text-lg font-bold text-gray-800 text-center mb-2">{deleteTarget.type === 'comment' ? 'Yorumu Sil' : 'Soruyu Sil'}</h3>
+
+            <p className="text-sm text-gray-500 text-center mb-6 px-2">Bu içeriği silmek istediğinize emin misiniz? İşlemi onaylıyor musunuz?</p>
+
+            <div className="flex gap-3">
+
+              <button onClick={() => setDeleteTarget(null)} className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 active:scale-95 transition-all">Hayır, İptal</button>
+
+              <button onClick={() => { if(deleteTarget.type === 'comment') { onDeleteComment(deleteTarget.postId, deleteTarget.commentId); } else if (deleteTarget.type === 'question') { onDeleteQuestion(deleteTarget.id); } setDeleteTarget(null); }} className="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold shadow-md hover:bg-red-600 active:scale-95 transition-all">Evet, Sil</button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
+    </div>
+
+  );
+
+}
+
+
+
+function NavItem({ icon, label, isActive, onClick }) {
+
+  return (
+
+    <button onClick={onClick} className={`flex flex-col items-center justify-center w-12 gap-1 transition-colors ${isActive ? 'text-[#1a365d]' : 'text-gray-400'}`}>
+
+      <div className={`${isActive ? 'scale-110' : 'scale-100'} transition-transform`}>{icon}</div>
+
+      <span className="text-[10px] font-medium">{label}</span>
+
+    </button>
+
+  );
+
+}
+
+
+
+function ProfileView({ user, onClose, onLogout, onCancelEvent, onRateEvent, onCancelJob }) {
+
+  const [activeRatingEventId, setActiveRatingEventId] = useState(null);
+
+  const [jobToDelete, setJobToDelete] = useState(null); 
+
+
+
+  const roleInfo = { admin: { label: 'Yönetici (Topluluk Bşk.)', color: 'bg-red-100 text-red-700' }, alumni: { label: 'Mezun', color: 'bg-green-100 text-green-700' }, student: { label: 'Öğrenci', color: 'bg-blue-100 text-blue-700' } };
+
+  const currentRole = roleInfo[user.role];
+
+
+
+  return (
+
+    <div className="absolute inset-0 bg-gray-50 z-50 flex flex-col animate-[slide-in-bottom_0.3s_ease-out]">
+
+      <div className="bg-[#1a365d] text-white p-4 pt-10 rounded-b-3xl shadow-lg flex justify-between items-start">
+
+        <h2 className="text-xl font-bold">Profilim</h2><button onClick={onClose} className="p-2 bg-white/10 rounded-full hover:bg-white/20 transition-colors"><X size={20} /></button>
+
+      </div>
+
+
+
+      <div className="flex-1 overflow-y-auto px-5 pb-5 -mt-6">
+
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col items-center text-center">
+
+          <div className="w-24 h-24 bg-gradient-to-tr from-blue-100 to-blue-50 rounded-full flex items-center justify-center border-4 border-white shadow-md mb-3"><span className="text-3xl font-bold text-[#1a365d]">{getInitials(user.name)}</span></div>
+
+          <h3 className="text-xl font-bold text-gray-800">{user.name}</h3><p className="text-sm text-gray-500 font-medium mb-2">{user.department}</p><span className={`text-xs font-bold px-3 py-1 rounded-full ${currentRole.color}`}>{currentRole.label}</span>
+
+        </div>
+
+
+
+        <div className="mt-4 space-y-4">
+
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100"><p className="text-xs text-gray-400 font-medium mb-1">{user.role === 'alumni' ? 'Çalıştığı Alan / Sektör' : 'Öğrenci Numarası'}</p><p className="font-semibold text-gray-800">{user.role === 'alumni' ? user.sector : user.studentId}</p></div>
+
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100"><p className="text-xs text-gray-400 font-medium mb-2">Kayıtlı Topluluklar</p><div className="flex flex-wrap gap-2">{user.communities.map((comm, idx) => (<span key={idx} className="bg-blue-50 text-blue-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-blue-100">{comm}</span>))}</div></div>
+
+          
+
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+
+            <p className="text-xs text-gray-400 font-medium mb-3">Kayıtlı Etkinlikler</p>
+
+            {user.registeredEvents && user.registeredEvents.length > 0 ? (
+
+              <div className="space-y-4">
+
+                {user.registeredEvents.map((event, idx) => (
+
+                  <div key={idx} className="flex flex-col border-b border-gray-50 last:border-0 pb-2 last:pb-0">
+
+                    <div className="flex items-center gap-3">
+
+                      <div className="w-8 h-8 rounded bg-green-50 flex items-center justify-center text-green-600"><CheckCircle size={16} /></div>
+
+                      <div className="flex-1"><h4 className="text-xs font-bold text-gray-800 line-clamp-1">{event.title}</h4><span className="text-[10px] text-gray-500">{event.cat} • {event.date}</span></div>
+
+                      <button onClick={() => setActiveRatingEventId(activeRatingEventId === event.id ? null : event.id)} className="p-2 transition-transform active:scale-90" title="Etkinliği Puanla"><Star size={18} className={user.ratings[event.id] ? "fill-yellow-400 text-yellow-400" : "text-yellow-400"} /></button>
+
+                      <button onClick={() => { onCancelEvent(event.id); if(activeRatingEventId === event.id) setActiveRatingEventId(null); }} className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors active:scale-90" title="Kaydı İptal Et"><Trash2 size={18} /></button>
+
+                    </div>
+
+                    {activeRatingEventId === event.id && (
+
+                      <div className="flex items-center justify-between gap-2 mt-2 bg-yellow-50 p-3 rounded-xl border border-yellow-100 transition-all">
+
+                        <span className="text-[10px] font-bold text-yellow-700">Bu etkinliği puanla:</span>
+
+                        <div className="flex gap-1">{[1, 2, 3, 4, 5].map(star => <Star key={star} size={22} className={`cursor-pointer transition-colors ${(user.ratings[event.id] || 0) >= star ? "fill-yellow-400 text-yellow-400" : "text-yellow-200 hover:text-yellow-300"}`} onClick={() => { onRateEvent(event.id, star); setTimeout(() => setActiveRatingEventId(null), 400); }} />)}</div>
+
+                      </div>
+
+                    )}
+
+                  </div>
+
+                ))}
+
+              </div>
+
+            ) : (<div className="text-center py-2"><p className="text-xs text-gray-500 italic">Henüz bir etkinliğe kayıt olmadınız.</p></div>)}
+
+          </div>
+
+
+
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+
+            <p className="text-xs text-gray-400 font-medium mb-3">Staj & İş Başvurularım</p>
+
+            {user.appliedJobs && user.appliedJobs.length > 0 ? (
+
+              <div className="space-y-3">
+
+                {user.appliedJobs.map((job, idx) => (
+
+                  <div key={idx} className="flex items-center gap-3 border-b border-gray-50 last:border-0 pb-2 last:pb-0">
+
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${job.iconColor}`}><Briefcase size={14} /></div>
+
+                    <div className="flex-1"><h4 className="text-xs font-bold text-gray-800 line-clamp-1">{job.title}</h4><span className="text-[10px] text-gray-500">{job.company} • {job.bolum}</span></div>
+
+                    <button onClick={() => setJobToDelete(job.id)} className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors active:scale-90" title="Başvuruyu Geri Çek"><Trash2 size={18} /></button>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+            ) : (<div className="text-center py-2"><p className="text-xs text-gray-500 italic">Henüz bir ilana başvurmadınız.</p></div>)}
+
+          </div>
+
+
+
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+
+            <p className="text-xs text-gray-400 font-medium mb-3">İletişim Bilgileri</p>
+
+            <div className="space-y-3">
+
+              <div className="flex items-center justify-between border-b border-gray-50 pb-2"><span className="text-sm text-gray-500">Telefon</span><span className="text-sm font-semibold text-gray-800">{user.phone}</span></div>
+
+              <div className="flex items-center justify-between"><span className="text-sm text-gray-500">E-Posta</span><span className="text-sm font-semibold text-gray-800">{user.email}</span></div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+
+      <div className="p-5 bg-white border-t border-gray-100"><button onClick={onLogout} className="w-full bg-red-50 text-red-600 hover:bg-red-500 hover:text-white border border-red-200 py-3.5 rounded-xl font-bold transition-all shadow-sm flex items-center justify-center gap-2">Sistemden Çıkış Yap</button></div>
+
+
+
+      {jobToDelete && (
+
+        <div className="absolute inset-0 z-[60] bg-black/50 flex flex-col items-center justify-center p-6 animate-[fade-in_0.2s_ease-out]">
+
+          <div className="bg-white rounded-3xl p-6 w-full shadow-2xl animate-[slide-in-bottom_0.2s_ease-out]">
+
+            <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4 mx-auto"><Trash2 size={24} /></div>
+
+            <h3 className="text-lg font-bold text-gray-800 text-center mb-2">Başvuruyu Sil</h3>
+
+            <p className="text-sm text-gray-500 text-center mb-6 px-2">Bu staj/iş başvurusunu iptal etmek istediğinize emin misiniz? İşlemi onaylıyor musunuz?</p>
+
+            <div className="flex gap-3">
+
+              <button onClick={() => setJobToDelete(null)} className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 active:scale-95 transition-all">Hayır, Kalsın</button>
+
+              <button onClick={() => { onCancelJob(jobToDelete); setJobToDelete(null); }} className="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold shadow-md hover:bg-red-600 active:scale-95 transition-all">Evet, Sil</button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
+    </div>
+
+  );
+
 }
